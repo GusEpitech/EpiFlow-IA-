@@ -43,6 +43,30 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("MCP", out)
         self.assertTrue((self.proj / "CLAUDE.md").exists())
 
+    def test_eof_and_interrupt_exit_2_nothing_written(self):
+        for exc in (EOFError, KeyboardInterrupt):
+            def raiser(prompt="", exc=exc):
+                raise exc()
+            code, out = self.run_main([], input_fn=raiser)
+            self.assertEqual(code, 2)
+            self.assertIn("Onboarding interrompu", out)
+            self.assertEqual(self.tree(), [])
+
+    def test_reprompt_loops_and_default_ticket_source(self):
+        prompts = []
+        answers = iter(["x", "avancé", "foo", "codex", ""])
+
+        def fn(prompt=""):
+            prompts.append(prompt)
+            return next(answers)
+
+        code, out = self.run_main([], input_fn=fn)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("Réponse invalide"), 2)
+        self.assertEqual(len(prompts), 5)
+        cfg = config.load(self.proj / "epiflow.yml")
+        self.assertEqual((cfg["niveau"], cfg["providers"], cfg["ticket_source"]), ("avancé", ["codex"], "aucune"))
+
     def test_non_interactive_flags_no_prompt(self):
         code, out = self.run_main(["--non-interactive", "--niveau", "débutant", "--provider", "claude", "--tickets", "aucune"])
         self.assertEqual(code, 0, out)

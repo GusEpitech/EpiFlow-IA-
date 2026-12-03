@@ -147,7 +147,11 @@ def main(argv=None, input_fn=input, out=sys.stdout, catalog_root=None):
                 raise config.ConfigError("%s est introuvable : lancez d'abord l'onboarding" % cfg_path)
             cfg = config.load(cfg_path)
         else:
-            cfg = _build_config(args, catalog, input_fn, out)
+            try:
+                cfg = _build_config(args, catalog, input_fn, out)
+            except (EOFError, KeyboardInterrupt):
+                print("Onboarding interrompu : aucun fichier n'a été écrit.", file=out)
+                return 2
         config.validate(cfg, catalog)
         rep = export.run(project, cfg, root, dry_run=args.dry_run)
         if not args.export_only and not args.dry_run:
