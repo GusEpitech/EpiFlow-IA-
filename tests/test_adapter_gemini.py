@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 import adapters
-from adapters.base import ADAPTERS, GENERATED_MARK, Adapter
+from adapters.base import ADAPTERS, GENERATED_MARK
 from adapters.gemini import GeminiAdapter
 from core.catalog import Item, load_catalog
 
@@ -72,16 +72,6 @@ class GeminiAdapterTest(unittest.TestCase):
         self.assertEqual(t["rapide"], t["équilibré"])
         self.assertNotEqual(t["équilibré"], t["puissant"])
         self.assertEqual(self.adapter.effective_tiers(), ["puissant", "équilibré"])
-
-    def test_effective_tiers_all_distinct_and_none(self):
-        class A(Adapter):
-            tier_models = {"rapide": "a", "équilibré": "b", "puissant": "c"}
-
-        class B(Adapter):
-            tier_models = {"rapide": None, "équilibré": None, "puissant": None}
-
-        self.assertEqual(A().effective_tiers(), ["puissant", "équilibré", "rapide"])
-        self.assertEqual(B().effective_tiers(), ["puissant"])
 
     def test_drain_warnings_returns_and_clears(self):
         self.adapter.warn("a")

@@ -1,0 +1,7 @@
+# epiflow:generated
+name = "epiflow-pedagogue"
+description = "Teaching agent"
+model = "gpt-5-codex-mini"
+developer_instructions = '''
+You are a patient teacher.
+'''

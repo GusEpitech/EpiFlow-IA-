@@ -4,6 +4,8 @@ ou vivent les specificites (chemins, table palier -> modele, champs natifs)."""
 import json
 from dataclasses import dataclass
 
+from core.templating import provider_overrides
+
 GENERATED_MARK = "epiflow:generated"
 
 
@@ -19,7 +21,10 @@ class Adapter:
     context_file = ""
     tier_models = {}  # palier -> modele (None : pas de modele force)
     supports_subagents = True
-    native_fields = set()
+    display_name = ""  # nom lisible, utilise dans les avertissements
+    native_fields = set()  # champs acceptes pour les agents (et les skills si skill_fields est None)
+    skill_fields = None  # champs acceptes pour les skills ; None : memes que native_fields
+    managed_fields = frozenset({"name", "description"})
 
     def __init__(self):
         self.warnings = []
@@ -59,6 +64,40 @@ class Adapter:
         if item.tier is None:
             return None
         return self.tier_models.get(item.tier)
+
+
+def build_fields(adapter, item):
+    """Champs de frontmatter d'un element : nom prefixe, description, modele du palier
+    (agents), puis overrides du fournisseur filtres par champs natifs.
+    Retourne (nom prefixe, champs)."""
+    name = "epiflow-" + item.name
+    fields = {"name": name, "description": item.description}
+    is_agent = item.kind == "agent"
+    if is_agent:
+        model = adapter.model_for(item)
+        if model:
+            fields["model"] = model
+    allowed = adapter.native_fields
+    if not is_agent and adapter.skill_fields is not None:
+        allowed = adapter.skill_fields
+    for key, value in provider_overrides(item, adapter.name).items():
+        if key in adapter.managed_fields:
+            adapter.warn("%s : champ '%s' géré par EpiFlow, override ignoré" % (item.source, key))
+        elif key in allowed:
+            fields[key] = value
+        else:
+            adapter.warn("%s : champ '%s' non supporté par %s, ignoré"
+                         % (item.source, key, adapter.display_name))
+    return name, fields
+
+
+def markdown_document(adapter, item, rendered_body):
+    """Document markdown (frontmatter + marque + corps). Retourne (nom prefixe, contenu)."""
+    name, fields = build_fields(adapter, item)
+    content = "%s\n<!-- %s -->\n%s" % (frontmatter(fields), GENERATED_MARK, rendered_body)
+    if not content.endswith("\n"):
+        content += "\n"
+    return name, content
 
 
 def yaml_scalar(value):
