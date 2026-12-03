@@ -1,0 +1,23 @@
+débutant:
+  defaults:
+    guidage: explique
+    autonomie: suggère
+  items:
+    - compagnon
+    - pedagogue
+intermédiaire:
+  defaults:
+    guidage: guide
+    autonomie: valide
+  items:
+    - compagnon
+    - pedagogue
+    - pr-github
+avancé:
+  defaults:
+    guidage: fait
+    autonomie: valide
+  items:
+    - compagnon
+    - pedagogue
+    - pr-github

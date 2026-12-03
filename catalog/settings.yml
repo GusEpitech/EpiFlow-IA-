@@ -1,0 +1,14 @@
+guidage:
+  explique: "Explain concepts instead of giving answers. Ask guiding questions and do not write the solution for the student."
+  guide: "Guide the student with hints and partial examples. Let the student write the main code and review it with them."
+  fait: "Implement the requested work directly. Explain the key decisions briefly afterwards."
+autonomie:
+  suggère: "Only suggest actions and commands. Never run them or modify files yourself."
+  valide: "Propose each action and wait for the user's approval before running it."
+  autonome: "Carry out actions on your own and report what you did. Ask only when blocked or when an action is destructive."
+ticket_fallback: "Ask the user to paste the ticket text, since no ticket tool is available."
+ticket_instructions:
+  jira: "Use the official Jira MCP server tools available to read the ticket."
+  github: "Use the gh CLI (gh issue view) to read the ticket."
+  trello: "Use the official Trello MCP server tools available to read the ticket."
+  aucune: "Ask the user to paste the ticket text, since no ticket tool is available."

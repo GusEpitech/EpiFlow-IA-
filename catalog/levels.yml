@@ -1,0 +1,15 @@
+débutant:
+  defaults:
+    guidage: explique
+    autonomie: suggère
+  items: []
+intermédiaire:
+  defaults:
+    guidage: guide
+    autonomie: valide
+  items: []
+avancé:
+  defaults:
+    guidage: fait
+    autonomie: valide
+  items: []
