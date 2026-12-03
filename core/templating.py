@@ -10,6 +10,17 @@ _BLOCK = re.compile(r"<!--\s*epiflow:([\w-]+)\s*-->(.*?)<!--\s*/epiflow:\1\s*-->
 _VAR = re.compile(r"\\\{\{|\{\{\s*([\w]+)\s*\}\}")
 
 
+_MARKER = re.compile(r"<!--\s*/?epiflow:[^>]*-->")
+
+
+class SettingsError(ValueError):
+    """Reglage manquant ou invalide (message en francais)."""
+
+
+class BlockError(ValueError):
+    """Bloc d'override non apparie ou mal imbrique (message en francais)."""
+
+
 class UnknownVariableError(Exception):
     """Variable de template inconnue (message en francais)."""
 
@@ -28,31 +39,57 @@ def _strip_blocks(body, provider, supports_subagents):
             keep = supports_subagents
         else:
             keep = name == provider
-        return m.group(2) if keep else ""
+        if not keep:
+            return ""
+        return _strip_blocks(m.group(2), provider, supports_subagents)
     return _BLOCK.sub(repl, body)
 
 
+def _need(settings, key):
+    value = settings.get(key)
+    if value is None or value == "":
+        raise SettingsError("reglage manquant : '%s'" % key)
+    return value
+
+
+def _text(catalog_settings, section, key):
+    texts = catalog_settings.get(section) or {}
+    if key not in texts:
+        raise SettingsError("valeur invalide pour '%s' : '%s' (valeurs : %s)"
+                            % (section, key, ", ".join(texts)))
+    return texts[key]
+
+
 def _variables(item, settings, catalog_settings):
-    guidage = settings.get("guidage", "")
-    autonomie = settings.get("autonomie", "")
-    ticket = settings.get("ticket_source") or "aucune"
-    instructions = (catalog_settings.get("ticket_instructions") or {})
-    ticket_text = instructions.get(ticket)
-    if ticket_text is None or ticket == "aucune":
+    guidage = _need(settings, "guidage")
+    autonomie = _need(settings, "autonomie")
+    niveau = _need(settings, "niveau")
+    ticket = _need(settings, "ticket_source")
+    instructions = catalog_settings.get("ticket_instructions") or {}
+    if ticket == "aucune":
         ticket_text = instructions.get("aucune") or catalog_settings.get("ticket_fallback", "")
+    elif ticket in instructions:
+        ticket_text = instructions[ticket]
+    else:
+        raise SettingsError("valeur invalide pour 'ticket_source' : '%s' (valeurs : %s)"
+                            % (ticket, ", ".join(instructions)))
     return {
         "guidage": guidage,
         "autonomie": autonomie,
-        "niveau": settings.get("niveau", ""),
+        "niveau": niveau,
         "ticket_source": ticket,
-        "guidage_text": (catalog_settings.get("guidage") or {}).get(guidage, ""),
-        "autonomie_text": (catalog_settings.get("autonomie") or {}).get(autonomie, ""),
+        "guidage_text": _text(catalog_settings, "guidage", guidage),
+        "autonomie_text": _text(catalog_settings, "autonomie", autonomie),
         "ticket_instructions": ticket_text,
     }
 
 
 def render(item, provider, settings, catalog_settings, supports_subagents=True):
     body = _strip_blocks(item.body, provider, supports_subagents)
+    stray = _MARKER.search(body)
+    if stray:
+        raise BlockError("%s : marqueur de bloc non apparie ou mal imbrique : %s"
+                         % (item.source, stray.group(0)))
     values = _variables(item, settings, catalog_settings)
 
     def repl(m):

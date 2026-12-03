@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from core.catalog import Item
-from core.templating import UnknownVariableError, provider_overrides, render
+from core.templating import BlockError, SettingsError, UnknownVariableError, provider_overrides, render
 
 CATALOG_SETTINGS = {
     "guidage": {"explique": "EXPLAIN TEXT", "fait": "DO TEXT"},
@@ -60,6 +60,43 @@ class TemplatingTest(unittest.TestCase):
         it = item("b", {"claude": {"model": "m"}})
         self.assertEqual(provider_overrides(it, "claude"), {"model": "m"})
         self.assertEqual(provider_overrides(it, "codex"), {})
+
+    def test_nested_blocks_of_different_names(self):
+        body = "<!-- epiflow:claude -->A<!-- epiflow:subagents -->B<!-- /epiflow:subagents -->C<!-- /epiflow:claude -->"
+        self.assertEqual(self.r(body), "ABC")
+        self.assertEqual(self.r(body, supports_subagents=False), "AC")
+        self.assertEqual(self.r(body, "codex"), "")
+
+    def test_same_name_nesting_raises(self):
+        body = "<!-- epiflow:claude -->A<!-- epiflow:claude -->B<!-- /epiflow:claude -->C<!-- /epiflow:claude -->"
+        with self.assertRaises(BlockError):
+            self.r(body)
+
+    def test_unclosed_block_raises(self):
+        with self.assertRaises(BlockError) as cm:
+            self.r("x <!-- epiflow:claude --> y")
+        self.assertIn("epiflow:claude", str(cm.exception))
+
+    def test_missing_guidage_raises(self):
+        cfg = {k: v for k, v in CONFIG.items() if k != "guidage"}
+        with self.assertRaises(SettingsError) as cm:
+            self.r("{{guidage_text}}", config=cfg)
+        self.assertIn("guidage", str(cm.exception))
+
+    def test_invalid_guidage_lists_valid_values(self):
+        with self.assertRaises(SettingsError) as cm:
+            self.r("x", config=dict(CONFIG, guidage="zzz"))
+        self.assertIn("zzz", str(cm.exception))
+        self.assertIn("explique", str(cm.exception))
+        self.assertIn("fait", str(cm.exception))
+
+    def test_ticket_source_without_instruction_raises(self):
+        with self.assertRaises(SettingsError):
+            self.r("x", config=dict(CONFIG, ticket_source="linear"))
+
+    def test_aucune_still_falls_back(self):
+        out = self.r("{{ticket_instructions}}", config=dict(CONFIG, ticket_source="aucune"))
+        self.assertIn("paste the ticket", out)
 
 
 if __name__ == "__main__":
