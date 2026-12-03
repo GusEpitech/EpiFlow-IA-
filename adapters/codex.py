@@ -4,19 +4,27 @@ import json
 
 from adapters.base import GENERATED_MARK, Adapter, Output, build_fields, markdown_document, register
 
-# TODO(verify) : repertoire des skills de projet non confirme, a valider en Task 6b.
+# Confirme le 2026-12-03 : Codex scanne .agents/skills du repertoire courant jusqu'a la racine
+# du depot ; SKILL.md exige name et description en frontmatter YAML.
+# Source : https://developers.openai.com/codex/skills (redirige vers
+# https://learn.chatgpt.com/docs/build-skills) ; recoupe avec le depot openai/codex
+# (codex-rs/app-server/tests/suite/v2/skills_list.rs, codex-rs/skills/src/parser.rs).
 CODEX_SKILLS_DIR = ".agents/skills"
 
-# TODO(verify) : noms de modeles provisoires, a remplir en Task 6b.
+# Confirme le 2026-12-03 d'apres https://developers.openai.com/codex/models (redirige vers
+# https://learn.chatgpt.com/docs/models) et l'exemple de https://developers.openai.com/codex/subagents.
 # Deux paliers peuvent partager un modele (fusionnes par effective_tiers()).
+# TODO(verify) : les identifiants gpt-6* ne sont pas recoupes par le depot openai/codex
+# (dont les exemples citent gpt-5.x) ; voir docs/provider-verification.md.
 TIER_MODELS = {
-    "rapide": "gpt-5-codex-mini",
-    "équilibré": "gpt-5-codex",
-    "puissant": "gpt-5-codex",
+    "rapide": "gpt-6-luna",  # modele le plus efficace, taches ciblees
+    "équilibré": "gpt-6.2-sol",  # defaut du quotidien
+    "puissant": "gpt-6.2-astra",  # le plus capable
 }
 
 # Agents : fichiers TOML .codex/agents/*.toml (name, description, developer_instructions
 # obligatoires ; model et model_reasoning_effort optionnels).
+# Schema confirme le 2026-12-03 : https://developers.openai.com/codex/subagents
 AGENT_FIELDS = {"name", "description", "developer_instructions", "model", "model_reasoning_effort"}
 # Skills : seuls name et description (meme forme markdown que les autres adaptateurs).
 SKILL_FIELDS = {"name", "description"}

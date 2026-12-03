@@ -1,7 +1,7 @@
 # epiflow:generated
 name = "epiflow-pedagogue"
 description = "Teaching agent"
-model = "gpt-5-codex-mini"
+model = "gpt-6-luna"
 developer_instructions = '''
 You are a patient teacher.
 '''
