@@ -6,7 +6,9 @@ from pathlib import Path
 from core import yamlmini
 
 LEVELS = ("débutant", "intermédiaire", "avancé")
-TIERS = ("rapide", "équilibré", "puissant")
+TIERS = ("rapide", "équilibré", "puissant")  # ordre croissant de puissance
+# suffixe sans accent des agents derives par palier (expand_tiers)
+TIER_SLUGS = {"rapide": "rapide", "équilibré": "equilibre", "puissant": "puissant"}
 
 _KINDS = (
     ("skill", "skills"),

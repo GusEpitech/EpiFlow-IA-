@@ -6,6 +6,18 @@ que garder ou retirer des blocs.
 
 import re
 
+from core.catalog import TIER_SLUGS, TIERS
+
+# Agent du catalogue decline en un implementeur par palier effectif (expand_tiers).
+IMPLEMENTER = "implementeur"
+# Difficulte de tache couverte par chaque palier (prompt, en anglais).
+TIER_HINTS = {
+    "rapide": "mechanical or small changes (one file, a rename, a simple fix, a straightforward test)",
+    "équilibré": "typical multi-file features that follow existing patterns, with their tests",
+    "puissant": "design-heavy or risky changes (new architecture, tricky algorithms, memory or "
+                "concurrency issues, security, wide refactors)",
+}
+
 _BLOCK = re.compile(r"<!--\s*epiflow:([\w-]+)\s*-->(.*?)<!--\s*/epiflow:\1\s*-->", re.S)
 _VAR = re.compile(r"\\\{\{|\{\{\s*([\w]+)\s*\}\}")
 
@@ -84,7 +96,24 @@ def _variables(item, settings, catalog_settings):
     }
 
 
-def render(item, provider, settings, catalog_settings, supports_subagents=True):
+def implementer_agents(item, tiers):
+    """Liste des implementeurs installes, du moins au plus puissant, avec la difficulte
+    de tache de chacun. tiers : paliers effectifs du fournisseur ([] : aucun)."""
+    if tiers is None:
+        raise SettingsError("%s : {{implementer_agents}} exige la liste des paliers des implementeurs"
+                            % item.source)
+    for tier in tiers:
+        if tier not in TIERS:
+            raise SettingsError("palier inconnu '%s' (valeurs : %s)" % (tier, ", ".join(TIERS)))
+    if not tiers:
+        return "- none: no implementer sub-agent is installed, so implement the approved plan yourself."
+    lines = []
+    for tier in sorted(set(tiers), key=TIERS.index):
+        lines.append("- `epiflow-%s-%s`: %s." % (IMPLEMENTER, TIER_SLUGS[tier], TIER_HINTS[tier]))
+    return "\n".join(lines)
+
+
+def render(item, provider, settings, catalog_settings, supports_subagents=True, implementer_tiers=None):
     body = _strip_blocks(item.body, provider, supports_subagents)
     stray = _MARKER.search(body)
     if stray:
@@ -96,6 +125,8 @@ def render(item, provider, settings, catalog_settings, supports_subagents=True):
         if m.group(1) is None:
             return "{{"
         name = m.group(1)
+        if name == "implementer_agents":  # calcule seulement si utilise
+            return implementer_agents(item, implementer_tiers)
         if name not in values:
             raise UnknownVariableError("%s : variable inconnue {{%s}}" % (item.source, name))
         return str(values[name])

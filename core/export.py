@@ -14,14 +14,15 @@ Reste neutre vis-a-vis des fournisseurs : chemins et formats viennent des adapta
 import os
 import stat
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 
 from adapters import ADAPTERS
 from adapters.base import Output
-from core.catalog import CatalogError, load_catalog, select_items
+from core.catalog import TIER_SLUGS, TIERS, CatalogError, load_catalog, select_items
 from core.managed import ManagedSectionError, is_generated, upsert_section
-from core.templating import BlockError, SettingsError, UnknownVariableError, render
+from core.templating import (IMPLEMENTER, TIER_HINTS, BlockError, SettingsError, UnknownVariableError,
+                             render)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "epiflow-"
@@ -106,6 +107,25 @@ def _check_config(config):
     return adapters
 
 
+def expand_items(adapter, items):
+    """Elements effectivement exportes pour un adaptateur (copies, le catalogue n'est pas
+    modifie). Sans sous-agents (repli sequentiel), aucun agent n'est produit. Un agent
+    expand_tiers devient un agent <nom>-<palier sans accent> par palier effectif, du
+    moins au plus puissant, chacun avec son palier (donc son modele)."""
+    out = []
+    for it in items:
+        if it.kind == "agent" and not adapter.supports_subagents:
+            continue
+        if not it.expand_tiers:
+            out.append(it)
+            continue
+        for tier in sorted(adapter.effective_tiers(), key=TIERS.index):
+            out.append(replace(
+                it, name="%s-%s" % (it.name, TIER_SLUGS[tier]), tier=tier, expand_tiers=False,
+                description="%s Tier %s: %s." % (it.description, tier, TIER_HINTS[tier])))
+    return out
+
+
 def _collect_outputs(adapters, items, catalog, config, report):
     """Rend et convertit tous les elements. Retourne [(adaptateur, chemin relatif, Output)]."""
     settings = {k: config[k] for k in SETTINGS_KEYS}
@@ -114,11 +134,18 @@ def _collect_outputs(adapters, items, catalog, config, report):
         adapter.drain_warnings()  # instances partagees : on repart d'une liste vide
         try:
             produced = []
-            for it in items:
+            exported = expand_items(adapter, items)
+            # paliers des implementeurs reellement produits, pour {{implementer_agents}}
+            implementer_tiers = []
+            if adapter.supports_subagents and any(it.kind == "agent" and it.name == IMPLEMENTER
+                                                  and it.expand_tiers for it in items):
+                implementer_tiers = adapter.effective_tiers()
+            for it in exported:
                 body = render(it, adapter.name, settings, catalog.settings,
-                              supports_subagents=adapter.supports_subagents)
+                              supports_subagents=adapter.supports_subagents,
+                              implementer_tiers=implementer_tiers)
                 produced.extend(adapter.convert(it, body))
-            produced.append(Output(adapter.context_file, adapter.context_section(items, settings), True))
+            produced.append(Output(adapter.context_file, adapter.context_section(exported, settings), True))
         finally:
             report.warnings.extend(adapter.drain_warnings())
         for out in produced:

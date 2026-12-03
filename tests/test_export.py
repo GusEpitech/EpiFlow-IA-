@@ -1,10 +1,12 @@
 import hashlib
 import os
+import re
 import shutil
 import stat
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from unittest import mock
 
 import adapters  # noqa: F401  (enregistre les adaptateurs)
 from adapters.base import ADAPTERS
@@ -394,6 +396,150 @@ class MatrixTest(ExportTestCase):
         for tree in TREES.values():
             expected += tree["base"] + tree["pr"] + [tree["context"]]
         self.assertEqual(files_of(self.project), sorted(expected))
+
+
+REAL_CATALOG = REPO_ROOT / "catalog"
+IMPLEMENTER_SLUGS = {"rapide": "rapide", "équilibré": "equilibre", "puissant": "puissant"}
+_NAME = re.compile(r"epiflow-[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def exported(project, provider):
+    """{nom exporte: (type, chemin relatif)} pour les racines d'un fournisseur."""
+    adapter = ADAPTERS[provider]
+    out = {}
+    for rel in files_of(project):
+        p = PurePosixPath(rel)
+        for root in adapter.output_roots:
+            if rel.startswith(root + "/"):
+                if p.name == "SKILL.md":
+                    out[p.parent.name] = ("skill", rel)
+                else:
+                    out[p.name.split(".")[0]] = ("agent", rel)
+    return out
+
+
+def model_of(text):
+    m = re.search(r'^model(?:: | = ")([^"\n]+)"?$', text, re.M)
+    return m.group(1) if m else None
+
+
+class OrchestrationExportTest(ExportTestCase):
+    """Vrai catalogue : implementeurs par palier effectif, lecteurs, repli sequentiel."""
+
+    def export_real(self, provider, level="avancé", **kw):
+        shutil.rmtree(self.project)
+        self.project.mkdir()
+        rep = run(self.project, cfg(level, [provider], **kw), REAL_CATALOG)
+        return rep, exported(self.project, provider)
+
+    def read(self, rel):
+        return (self.project / rel).read_text(encoding="utf-8")
+
+    def test_three_implementers_generated_per_provider(self):
+        for provider, adapter in ADAPTERS.items():
+            with self.subTest(provider=provider):
+                _, names = self.export_real(provider)
+                got = sorted(n for n in names if n.startswith("epiflow-implementeur"))
+                want = sorted("epiflow-implementeur-" + IMPLEMENTER_SLUGS[t] for t in adapter.effective_tiers())
+                self.assertEqual(got, want)
+                self.assertNotIn("epiflow-implementeur", names)
+                for n in got:
+                    self.assertEqual(names[n][0], "agent")
+        _, names = self.export_real("claude")
+        self.assertEqual(sorted(n for n in names if n.startswith("epiflow-implementeur")),
+                         ["epiflow-implementeur-equilibre", "epiflow-implementeur-puissant",
+                          "epiflow-implementeur-rapide"])
+        _, names = self.export_real("gemini")
+        self.assertEqual(sorted(n for n in names if n.startswith("epiflow-implementeur")),
+                         ["epiflow-implementeur-equilibre", "epiflow-implementeur-puissant"])
+
+    def test_implementers_have_distinct_models_or_merge(self):
+        for provider, adapter in ADAPTERS.items():
+            with self.subTest(provider=provider):
+                _, names = self.export_real(provider)
+                models = {}
+                for n, (_, rel) in names.items():
+                    if n.startswith("epiflow-implementeur-"):
+                        models[n] = model_of(self.read(rel))
+                self.assertEqual(len(set(models.values())), len(models))
+                self.assertEqual(len(models), len(set(adapter.tier_models.values())))
+                for tier in adapter.effective_tiers():
+                    n = "epiflow-implementeur-" + IMPLEMENTER_SLUGS[tier]
+                    self.assertEqual(models[n], adapter.tier_models[tier])
+
+    def test_readers_use_rapide_tier(self):
+        for provider, adapter in ADAPTERS.items():
+            with self.subTest(provider=provider):
+                _, names = self.export_real(provider)
+                for n in ("epiflow-lecteur-ticket", "epiflow-lecteur-code"):
+                    self.assertEqual(names[n][0], "agent")
+                    self.assertEqual(model_of(self.read(names[n][1])), adapter.tier_models["rapide"])
+
+    def test_workflow_names_existing_agents(self):
+        for provider in ADAPTERS:
+            for ticket in ("jira", "github", "trello", "aucune"):
+                with self.subTest(provider=provider, ticket=ticket):
+                    _, names = self.export_real(provider, ticket=ticket)
+                    body = self.read(names["epiflow-workflow-orchestration"][1])
+                    mentioned = set(_NAME.findall(body))
+                    self.assertTrue(mentioned)
+                    self.assertEqual(mentioned - set(names), set())
+                    self.assertTrue(any(n.startswith("epiflow-implementeur-") for n in mentioned))
+                    # le fichier de contexte ne cite que des elements exportes
+                    context = self.read(ADAPTERS[provider].context_file)
+                    self.assertEqual(set(_NAME.findall(context)) - set(names), set())
+
+    def test_workflow_without_implementer_names_none(self):
+        _, names = self.export_real("claude", level="intermédiaire",
+                                    include=["workflow-orchestration", "pr-github",
+                                             "lecteur-ticket", "lecteur-code"])
+        self.assertNotIn("epiflow-implementeur-rapide", names)
+        body = self.read(names["epiflow-workflow-orchestration"][1])
+        self.assertEqual(set(_NAME.findall(body)) - set(names), set())
+
+    def test_sequential_fallback_has_no_agent_references_and_no_agents_emitted(self):
+        for provider, adapter in ADAPTERS.items():
+            with self.subTest(provider=provider), mock.patch.object(adapter, "supports_subagents", False):
+                rep, names = self.export_real(provider)
+                self.assertEqual([n for n, (kind, _) in names.items() if kind == "agent"], [])
+                self.assertIn("epiflow-workflow-orchestration", names)
+                self.assertIn("epiflow-pr-github", names)
+                for rel in files_of(self.project):
+                    text = self.read(rel)
+                    self.assertNotIn("epiflow-lecteur", text, rel)
+                    self.assertNotIn("epiflow-implementeur", text, rel)
+                    self.assertEqual(set(_NAME.findall(text)) - set(names), set(), rel)
+                body = self.read(names["epiflow-workflow-orchestration"][1])
+                self.assertIn("yourself", body)
+        # l'attribut est restaure : les agents reviennent
+        _, names = self.export_real("claude")
+        self.assertIn("epiflow-lecteur-ticket", names)
+
+    def test_expand_items_derives_copies(self):
+        cat = load_catalog(REAL_CATALOG)
+        impl = cat.items[("agent", "implementeur")]
+        reader = cat.items[("agent", "lecteur-code")]
+        out = export.expand_items(ADAPTERS["gemini"], [reader, impl])
+        self.assertEqual([(i.name, i.tier) for i in out],
+                         [("lecteur-code", "rapide"),
+                          ("implementeur-equilibre", "équilibré"),
+                          ("implementeur-puissant", "puissant")])
+        for derived in out[1:]:
+            self.assertFalse(derived.expand_tiers)
+            self.assertEqual(derived.body, impl.body)
+            self.assertNotEqual(derived.description, impl.description)
+        self.assertNotEqual(out[1].description, out[2].description)
+        # l'element du catalogue n'est pas modifie
+        self.assertEqual(impl.name, "implementeur")
+        self.assertIsNone(impl.tier)
+        self.assertTrue(impl.expand_tiers)
+
+    def test_real_catalog_export_is_idempotent(self):
+        self.export_real("gemini")
+        h = tree_hash(self.project)
+        rep = run(self.project, cfg("avancé", ["gemini"]), REAL_CATALOG)
+        self.assertEqual(rep.written, [])
+        self.assertEqual(tree_hash(self.project), h)
 
 
 class ModuleTest(unittest.TestCase):

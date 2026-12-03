@@ -99,5 +99,47 @@ class TemplatingTest(unittest.TestCase):
         self.assertIn("paste the ticket", out)
 
 
+class ImplementerAgentsTest(unittest.TestCase):
+    def r(self, body, tiers):
+        return render(item(body), "claude", CONFIG, CATALOG_SETTINGS, implementer_tiers=tiers)
+
+    def test_lists_names_ascending_by_power_with_hints(self):
+        out = self.r("{{implementer_agents}}", ["puissant", "équilibré", "rapide"])
+        lines = out.splitlines()
+        self.assertEqual(len(lines), 3)
+        for line, slug in zip(lines, ("rapide", "equilibre", "puissant")):
+            self.assertTrue(line.startswith("- `epiflow-implementeur-%s`: " % slug), line)
+        self.assertIn("small", lines[0])
+        self.assertIn("multi-file", lines[1])
+        self.assertIn("risky", lines[2])
+
+    def test_merged_tiers_list_only_existing_agents(self):
+        out = self.r("{{implementer_agents}}", ["puissant", "équilibré"])
+        self.assertNotIn("implementeur-rapide", out)
+        self.assertIn("epiflow-implementeur-equilibre", out)
+        self.assertIn("epiflow-implementeur-puissant", out)
+        self.assertLess(out.index("equilibre"), out.index("puissant"))
+
+    def test_empty_list_says_none_installed(self):
+        out = self.r("{{implementer_agents}}", [])
+        self.assertNotIn("epiflow-implementeur", out)
+        self.assertIn("none", out)
+
+    def test_absent_value_raises_when_variable_used(self):
+        with self.assertRaises(SettingsError) as cm:
+            self.r("{{implementer_agents}}", None)
+        self.assertIn("implementer_agents", str(cm.exception))
+
+    def test_absent_value_ok_when_variable_unused(self):
+        self.assertEqual(self.r("plain", None), "plain")
+        self.assertEqual(render(item("plain"), "claude", CONFIG, CATALOG_SETTINGS), "plain")
+
+    def test_unknown_tier_raises(self):
+        with self.assertRaises(SettingsError) as cm:
+            self.r("{{implementer_agents}}", ["ultra"])
+        self.assertIn("ultra", str(cm.exception))
+        self.assertIn("puissant", str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
