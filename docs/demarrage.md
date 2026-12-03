@@ -1,0 +1,108 @@
+# Démarrage
+
+Ce guide explique comment installer EpiFlow dans votre projet, ce que fait chaque option et ce qui change dans vos dossiers.
+
+## Prérequis
+
+- Python 3 (rien d'autre à installer).
+- Un projet existant (un dossier) et l'un des outils : Claude Code, Gemini CLI ou Codex.
+
+## Première utilisation (mode interactif)
+
+Depuis le clone d'EpiFlow-IA-, indiquez le dossier de **votre projet** :
+
+```bash
+python3 epiflow.py --project ~/mon-projet
+```
+
+Le script pose trois questions : votre **niveau** (débutant, intermédiaire ou avancé), vos **fournisseurs** (claude, gemini, codex, séparés par des virgules) et votre **source de tickets** (jira, github, trello ou aucune). Il écrit ensuite `epiflow.yml` dans votre projet et exporte les fichiers.
+
+Sans `--project`, le dossier courant est utilisé. Si vous lancez la commande depuis le clone d'EpiFlow lui-même, elle refuse (voir « Garanties »).
+
+## Toutes les options
+
+| Option | Rôle |
+|---|---|
+| `--project` | Dossier de votre projet (défaut : dossier courant). |
+| `--niveau` | `débutant`, `intermédiaire` ou `avancé`. |
+| `--provider` | Fournisseur : `claude`, `gemini` ou `codex`. À répéter pour en avoir plusieurs. |
+| `--tickets` | Source de tickets : `jira`, `github`, `trello` ou `aucune`. |
+| `--guidage` | `explique`, `guide` ou `fait` (remplace la valeur du niveau). |
+| `--autonomie` | `suggère`, `valide` ou `autonome` (remplace la valeur du niveau). |
+| `--include` | Ajoute un élément du catalogue. À répéter. |
+| `--exclude` | Retire un élément du catalogue. À répéter. |
+| `--non-interactive` | Ne pose aucune question (utile en script). |
+| `--export-only` | Relit `epiflow.yml` et réexporte. |
+| `--dry-run` | Simule sans rien écrire. |
+| `-h` / `--help` | Affiche l'aide. |
+
+Exemples :
+
+```bash
+python3 epiflow.py --project ~/mon-projet --niveau intermédiaire --provider claude
+python3 epiflow.py --project ~/mon-projet --provider claude --provider gemini
+python3 epiflow.py --project ~/mon-projet --tickets github
+python3 epiflow.py --project ~/mon-projet --guidage guide --autonomie valide
+python3 epiflow.py --project ~/mon-projet --include pr-github --exclude slides
+python3 epiflow.py --project ~/mon-projet --dry-run
+```
+
+Les options que vous ne donnez pas sont posées en question (mode interactif), ou prennent la valeur par défaut de votre niveau pour `--guidage` et `--autonomie`.
+
+## Mode sans question
+
+```bash
+python3 epiflow.py --project ~/mon-projet --non-interactive --niveau débutant --provider claude --tickets aucune
+```
+
+En mode `--non-interactive`, `--niveau` et au moins un `--provider` sont obligatoires, sinon le script s'arrête avec un message d'erreur. Sans `--tickets`, la source reste `aucune`.
+
+## Changer un réglage plus tard
+
+Ouvrez `epiflow.yml` dans votre projet, modifiez une valeur (par exemple `guidage: guide`), puis relancez :
+
+```bash
+python3 epiflow.py --project ~/mon-projet --export-only
+```
+
+`--export-only` relit `epiflow.yml` sans poser de question. Les réglages sont écrits en toutes lettres dans les fichiers exportés : il faut donc réexporter pour qu'un changement soit pris en compte.
+
+## Tester sans risque
+
+```bash
+python3 epiflow.py --project ~/mon-projet --export-only --dry-run
+```
+
+`--dry-run` affiche ce qui serait écrit, inchangé ou supprimé, sans toucher à rien.
+
+## Mettre à jour EpiFlow
+
+Quand le catalogue évolue, récupérez les nouveautés puis réexportez :
+
+```bash
+git pull
+python3 epiflow.py --project ~/mon-projet --export-only
+```
+
+Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés.
+
+## Ce qui apparaît dans votre projet
+
+- `epiflow.yml` : vos réglages (niveau, guidage, autonomie, tickets, fournisseurs, include, exclude).
+- Pour Claude Code : `.claude/skills/epiflow-*/SKILL.md`, `.claude/agents/epiflow-*.md` et `CLAUDE.md`.
+- Pour Gemini CLI : `.gemini/skills/epiflow-*/SKILL.md`, `.gemini/agents/epiflow-*.md` et `GEMINI.md`.
+- Pour Codex : `.agents/skills/epiflow-*/SKILL.md`, `.codex/agents/epiflow-*.toml` et `AGENTS.md`.
+
+Le script termine par un petit rapport : fichiers écrits, inchangés, supprimés, et d'éventuels avertissements. Relancer deux fois la même commande n'écrit rien la seconde fois.
+
+## Garanties pour vos fichiers
+
+- **Jamais d'écrasement de vos fichiers.** EpiFlow n'écrit que des fichiers dont le nom commence par `epiflow-` et qui portent sa marque de génération. Si un fichier à vous porte déjà un tel nom, il est laissé intact et un avertissement s'affiche.
+- **Une section délimitée seulement** dans `CLAUDE.md`, `GEMINI.md` et `AGENTS.md`, entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->`. Le reste du fichier vous appartient. Si ces marqueurs sont abîmés, l'export s'arrête sans rien écrire : corrigez à la main puis relancez.
+- **Liens symboliques jamais suivis** et rien n'est écrit en dehors de votre projet.
+- **Le clone d'EpiFlow est refusé** comme dossier de projet, pour ne pas mélanger l'outil et votre travail.
+- **Tout est vérifié avant d'écrire** : une erreur annule l'export entier.
+
+## En cas d'erreur
+
+Les messages commencent par `Erreur :` et disent quoi corriger (niveau inconnu, fournisseur manquant, dossier introuvable...). Le code de sortie est alors 2.
