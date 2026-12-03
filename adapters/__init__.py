@@ -1,0 +1,2 @@
+from adapters.base import ADAPTERS
+from adapters import claude  # noqa: F401  (enregistre l'adaptateur)
