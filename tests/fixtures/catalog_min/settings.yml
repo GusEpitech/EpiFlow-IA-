@@ -6,3 +6,8 @@ autonomie:
   suggère: "Suggest."
   valide: "Validate."
   autonome: "Autonomous."
+ticket_instructions:
+  jira: "Use Jira."
+  github: "Use gh."
+  trello: "Use Trello."
+  aucune: "Paste the ticket."
