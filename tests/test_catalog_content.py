@@ -48,6 +48,9 @@ class CatalogContentTests(unittest.TestCase):
     def skill(self, name):
         return self.cat.items[("skill", name)]
 
+    def agent_names(self):
+        return {n for (kind, n) in self.cat.items if kind == "agent"}
+
     def skills(self):
         """Skills et workflows (exportes comme skills) : ils parlent a l'etudiant."""
         found = [it for (kind, _), it in sorted(self.cat.items.items()) if kind in ("skill", "workflow")]
@@ -72,7 +75,8 @@ class CatalogContentTests(unittest.TestCase):
                     with self.subTest(provider=provider, item=it.name, guidage=g, autonomie=a, ticket=t,
                                       subagents=sub):
                         body = render(it, provider, settings, self.cat.settings, supports_subagents=sub,
-                                      implementer_tiers=adapter.effective_tiers() if sub else [])
+                                      implementer_tiers=adapter.effective_tiers() if sub else [],
+                                      installed_agents=self.agent_names() if sub else set())
                         self.assertNotIn("{{", body)
                         self.assertNotIn("epiflow:", body)
                         if it.kind != "agent":  # les sous-agents suivent le plan valide, pas les reglages
@@ -139,11 +143,20 @@ class AdvancedContentTests(unittest.TestCase):
     def setUpClass(cls):
         cls.cat = load_catalog(CATALOG)
 
-    def render_item(self, it, provider="claude", ticket="aucune", subagents=True):
-        settings = {"guidage": "fait", "autonomie": "valide", "niveau": "avancé", "ticket_source": ticket}
-        tiers = ADAPTERS[provider].effective_tiers() if subagents else []
-        return render(it, provider, settings, self.cat.settings,
-                      supports_subagents=subagents, implementer_tiers=tiers)
+    def render_item(self, it, provider="claude", ticket="aucune", subagents=True,
+                    guidage="fait", autonomie="valide", agents=None):
+        settings = {"guidage": guidage, "autonomie": autonomie, "niveau": "avancé", "ticket_source": ticket}
+        if agents is None:
+            agents = {n for (kind, n) in self.cat.items if kind == "agent"}
+        if not subagents:
+            agents = set()
+        tiers = ADAPTERS[provider].effective_tiers() if "implementeur" in agents else []
+        return render(it, provider, settings, self.cat.settings, supports_subagents=subagents,
+                      implementer_tiers=tiers, installed_agents=agents)
+
+    def step4(self, body):
+        start = body.index("## Step 4")
+        return body[start:body.index("## Step 5", start)]
 
     def workflow(self):
         return self.cat.items[("workflow", "workflow-orchestration")]
@@ -258,6 +271,65 @@ class AdvancedContentTests(unittest.TestCase):
                     for other, other_needle in expected.items():
                         if other != ticket:
                             self.assertNotIn(other_needle, body)
+
+    def test_step4_follows_settings_in_every_combo(self):
+        # Regression : l'etape 4 ne delegue ni ne lance les tests sans condition, et
+        # les deux validations humaines restent inconditionnelles.
+        student = "**If the student writes the code**"
+        agent = "**Otherwise**"
+        for sub in (True, False):
+            for g, a in itertools.product(GUIDAGES, AUTONOMIES):
+                with self.subTest(guidage=g, autonomie=a, subagents=sub):
+                    body = self.render_item(self.workflow(), guidage=g, autonomie=a, subagents=sub)
+                    # gates : toujours presentes
+                    self.assertIn("no code is written before the user approves the plan", body)
+                    self.assertIn("Only after their explicit approval, hand over to the skill "
+                                  "`epiflow-pr-github`", body)
+                    # la regle des reglages et l'etape 4 utilisent les memes conditions
+                    self.assertIn("If guidance is `explique` or `guide`, or autonomy is `suggère`, "
+                                  "the student writes the code in Step 4", body)
+                    step = self.step4(body)
+                    self.assertEqual(step.count(student), 1)
+                    self.assertEqual(step.count(agent), 1)
+                    student_part, agent_part = step.split(agent)
+                    student_part = student_part[student_part.index(student):]
+                    self.assertIn("(guidance `explique` or `guide`, or autonomy `suggère`)", student_part)
+                    self.assertIn("do not delegate", student_part)
+                    self.assertIn("give the student the test and build commands", student_part)
+                    self.assertNotIn("Delegate the implementation", student_part)
+                    self.assertNotIn("run the tests and the build", student_part.lower())
+                    self.assertTrue(agent_part.startswith(" (guidance `fait` with autonomy "
+                                                          "`valide` or `autonome`)"), agent_part[:80])
+                    self.assertIn("run the tests and the build", agent_part.lower())
+                    # plus d'instruction inconditionnelle hors des deux branches
+                    self.assertNotIn("Run the tests and the build, then", step)
+                    before = step[:step.index(student)]
+                    self.assertNotIn("elegate", before)
+                    if sub:
+                        self.assertIn("Delegate the implementation", agent_part)
+                    else:
+                        self.assertNotIn("elegate", agent_part)
+                        self.assertIn("implement the approved plan yourself", agent_part)
+
+    def test_missing_readers_are_replaced_by_main_agent(self):
+        all_agents = {n for (kind, n) in self.cat.items if kind == "agent"}
+        for missing in ("lecteur-ticket", "lecteur-code"):
+            with self.subTest(missing=missing):
+                body = self.render_item(self.workflow(), agents=all_agents - {missing})
+                self.assertNotIn("epiflow-" + missing, body)
+                other = ({"lecteur-ticket", "lecteur-code"} - {missing}).pop()
+                self.assertIn("epiflow-" + other, body)
+        body = self.render_item(self.workflow(), agents={"implementeur"})
+        self.assertNotIn("epiflow-lecteur", body)
+        self.assertIn("Read the ticket yourself", body)
+        self.assertIn("Explore the code concerned yourself", body)
+
+    def test_missing_implementer_has_no_delegation(self):
+        body = self.render_item(self.workflow(), agents={"lecteur-ticket", "lecteur-code"})
+        self.assertNotIn("epiflow-implementeur", body)
+        self.assertNotIn("Delegate the implementation", body)
+        self.assertNotIn("- none:", body)
+        self.assertIn("implement the approved plan yourself", self.step4(body))
 
     def test_compagnon_routes_to_advanced_skills(self):
         body = self.cat.items[("skill", "compagnon")].body

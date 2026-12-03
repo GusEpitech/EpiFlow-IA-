@@ -497,6 +497,31 @@ class OrchestrationExportTest(ExportTestCase):
         body = self.read(names["epiflow-workflow-orchestration"][1])
         self.assertEqual(set(_NAME.findall(body)) - set(names), set())
 
+    def test_excluded_readers_leave_no_reference(self):
+        for provider in ADAPTERS:
+            with self.subTest(provider=provider):
+                _, names = self.export_real(provider, exclude=["lecteur-ticket", "lecteur-code"])
+                self.assertNotIn("epiflow-lecteur-ticket", names)
+                body = self.read(names["epiflow-workflow-orchestration"][1])
+                self.assertNotIn("epiflow-lecteur", body)
+                self.assertIn("Read the ticket yourself", body)
+                self.assertIn("Explore the code concerned yourself", body)
+                self.assertEqual(set(_NAME.findall(body)) - set(names), set())
+                self.assertTrue(any(n.startswith("epiflow-implementeur-") for n in _NAME.findall(body)))
+
+    def test_excluded_implementer_leaves_no_delegation(self):
+        for provider in ADAPTERS:
+            with self.subTest(provider=provider):
+                _, names = self.export_real(provider, exclude=["implementeur"])
+                self.assertFalse(any(n.startswith("epiflow-implementeur") for n in names))
+                body = self.read(names["epiflow-workflow-orchestration"][1])
+                self.assertNotIn("epiflow-implementeur", body)
+                self.assertNotIn("Delegate the implementation", body)
+                self.assertNotIn("- none:", body)
+                self.assertIn("implement the approved plan yourself", body)
+                self.assertIn("epiflow-lecteur-ticket", body)
+                self.assertEqual(set(_NAME.findall(body)) - set(names), set())
+
     def test_sequential_fallback_has_no_agent_references_and_no_agents_emitted(self):
         for provider, adapter in ADAPTERS.items():
             with self.subTest(provider=provider), mock.patch.object(adapter, "supports_subagents", False):

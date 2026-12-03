@@ -140,10 +140,14 @@ def _collect_outputs(adapters, items, catalog, config, report):
             if adapter.supports_subagents and any(it.kind == "agent" and it.name == IMPLEMENTER
                                                   and it.expand_tiers for it in items):
                 implementer_tiers = adapter.effective_tiers()
+            # agents du catalogue (noms avant declinaison) reellement produits ; vide en sequentiel
+            installed_agents = set()
+            if adapter.supports_subagents:
+                installed_agents = {it.name for it in items if it.kind == "agent"}
             for it in exported:
                 body = render(it, adapter.name, settings, catalog.settings,
                               supports_subagents=adapter.supports_subagents,
-                              implementer_tiers=implementer_tiers)
+                              implementer_tiers=implementer_tiers, installed_agents=installed_agents)
                 produced.extend(adapter.convert(it, body))
             produced.append(Output(adapter.context_file, adapter.context_section(exported, settings), True))
         finally:

@@ -141,5 +141,34 @@ class ImplementerAgentsTest(unittest.TestCase):
         self.assertIn("puissant", str(cm.exception))
 
 
+class InstalledAgentBlocksTest(unittest.TestCase):
+    BODY = ("a<!-- epiflow:if-lecteur -->L<!-- /epiflow:if-lecteur -->"
+            "<!-- epiflow:ifnot-lecteur -->S<!-- /epiflow:ifnot-lecteur -->b")
+
+    def r(self, body, agents, **kw):
+        return render(item(body), "claude", CONFIG, CATALOG_SETTINGS, installed_agents=agents, **kw)
+
+    def test_if_block_kept_when_agent_installed(self):
+        self.assertEqual(self.r(self.BODY, {"lecteur", "autre"}), "aLb")
+
+    def test_ifnot_block_kept_when_agent_missing(self):
+        self.assertEqual(self.r(self.BODY, {"autre"}), "aSb")
+        self.assertEqual(self.r(self.BODY, set()), "aSb")
+
+    def test_absent_value_raises_when_block_used(self):
+        with self.assertRaises(SettingsError) as cm:
+            self.r(self.BODY, None)
+        self.assertIn("if-lecteur", str(cm.exception))
+
+    def test_absent_value_ok_without_blocks(self):
+        self.assertEqual(self.r("plain", None), "plain")
+
+    def test_nested_in_subagents_block(self):
+        body = ("<!-- epiflow:subagents -->X<!-- epiflow:if-lecteur -->L<!-- /epiflow:if-lecteur -->"
+                "<!-- /epiflow:subagents -->")
+        self.assertEqual(self.r(body, {"lecteur"}), "XL")
+        self.assertEqual(self.r(body, {"lecteur"}, supports_subagents=False), "")
+
+
 if __name__ == "__main__":
     unittest.main()

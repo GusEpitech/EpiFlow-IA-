@@ -42,18 +42,26 @@ def provider_overrides(item, provider):
     return dict(value) if isinstance(value, dict) else {}
 
 
-def _strip_blocks(body, provider, supports_subagents):
+def _strip_blocks(item, body, provider, supports_subagents, installed_agents):
+    """Garde ou retire les blocs : <fournisseur>, sequential / subagents, et
+    if-<agent> / ifnot-<agent> selon que l'agent du catalogue est installe."""
     def repl(m):
         name = m.group(1)
         if name == "sequential":
             keep = not supports_subagents
         elif name == "subagents":
             keep = supports_subagents
+        elif name.startswith(("if-", "ifnot-")):
+            if installed_agents is None:
+                raise SettingsError("%s : le bloc epiflow:%s exige la liste des agents installes"
+                                    % (item.source, name))
+            negate, agent = name.split("-", 1)
+            keep = (agent in installed_agents) != (negate == "ifnot")
         else:
             keep = name == provider
         if not keep:
             return ""
-        return _strip_blocks(m.group(2), provider, supports_subagents)
+        return _strip_blocks(item, m.group(2), provider, supports_subagents, installed_agents)
     return _BLOCK.sub(repl, body)
 
 
@@ -113,8 +121,11 @@ def implementer_agents(item, tiers):
     return "\n".join(lines)
 
 
-def render(item, provider, settings, catalog_settings, supports_subagents=True, implementer_tiers=None):
-    body = _strip_blocks(item.body, provider, supports_subagents)
+def render(item, provider, settings, catalog_settings, supports_subagents=True, implementer_tiers=None,
+           installed_agents=None):
+    """installed_agents : noms (sans prefixe) des agents du catalogue exportes pour ce
+    fournisseur ; exige seulement si le corps contient un bloc if-/ifnot-."""
+    body = _strip_blocks(item, item.body, provider, supports_subagents, installed_agents)
     stray = _MARKER.search(body)
     if stray:
         raise BlockError("%s : marqueur de bloc non apparie ou mal imbrique : %s"
