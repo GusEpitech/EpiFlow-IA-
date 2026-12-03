@@ -22,9 +22,14 @@ def _err(lineno, msg):
 
 def _strip_comment(s):
     quote = None
+    skip = False
     for i, ch in enumerate(s):
-        if quote:
-            if ch == quote:
+        if skip:
+            skip = False
+        elif quote:
+            if ch == "\\" and quote == '"':
+                skip = True
+            elif ch == quote:
                 quote = None
         elif ch in "\"'":
             quote = ch
@@ -61,11 +66,16 @@ def _scalar(tok, lineno):
 
 
 def _inline_list(body, lineno):
-    items, cur, quote = [], [], None
+    items, cur, quote, skip = [], [], None, False
     for ch in body:
-        if quote:
+        if skip:
             cur.append(ch)
-            if ch == quote:
+            skip = False
+        elif quote:
+            cur.append(ch)
+            if ch == "\\" and quote == '"':
+                skip = True
+            elif ch == quote:
                 quote = None
         elif ch in "\"'":
             quote = ch
@@ -107,7 +117,7 @@ def _parse_list(lines, i, indent):
     while i < len(lines) and lines[i][0] == indent:
         ind, content, n = lines[i]
         if not (content.startswith("- ") or content == "-"):
-            raise _err(n, "element de liste attendu")
+            break
         out.append(_scalar(content[1:], n))
         i += 1
     if i < len(lines) and lines[i][0] > indent:

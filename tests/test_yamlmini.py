@@ -32,6 +32,20 @@ class TestYamlMini(unittest.TestCase):
         }
         self.assertEqual(yamlmini.loads(yamlmini.dumps(d)), d)
 
+    def test_same_indent_block_list_then_key(self):
+        self.assertEqual(
+            yamlmini.loads("items:\n- a\n- b\nflag: true\n"),
+            {"items": ["a", "b"], "flag": True},
+        )
+
+    def test_roundtrip_string_with_quote_and_hash(self):
+        d = {"a": 'x" # y'}
+        self.assertEqual(yamlmini.loads(yamlmini.dumps(d)), d)
+
+    def test_roundtrip_list_item_with_quote_and_comma(self):
+        d = {"a": ['p" , q', "z"]}
+        self.assertEqual(yamlmini.loads(yamlmini.dumps(d)), d)
+
     def test_error_has_line_number(self):
         with self.assertRaises(YamlError) as cm:
             yamlmini.loads("a: 1\n\tb: 2\n")
