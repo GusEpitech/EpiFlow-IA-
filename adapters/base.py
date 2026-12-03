@@ -37,6 +37,24 @@ class Adapter:
             lines.append("- `epiflow-%s` (%s) : %s" % (it.name, it.kind, it.description))
         return "\n".join(lines) + "\n"
 
+    def drain_warnings(self):
+        """Retourne les avertissements accumules et les vide (instances partagees)."""
+        out, self.warnings = self.warnings, []
+        return out
+
+    def effective_tiers(self):
+        """Paliers conserves apres fusion de ceux au modele identique (ou sans modele).
+        Priorite : puissant > équilibré > rapide ; le palier le plus prioritaire
+        represente le groupe. Retourne dans l'ordre de priorite."""
+        kept, seen = [], set()
+        for tier in ("puissant", "équilibré", "rapide"):
+            model = self.tier_models.get(tier)
+            if model in seen:
+                continue
+            seen.add(model)
+            kept.append(tier)
+        return kept
+
     def model_for(self, item):
         if item.tier is None:
             return None
