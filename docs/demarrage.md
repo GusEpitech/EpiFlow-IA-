@@ -17,6 +17,8 @@ python3 epiflow.py --project ~/mon-projet
 
 Le script pose trois questions : votre **niveau** (débutant, intermédiaire ou avancé), vos **fournisseurs** (claude, gemini, codex, séparés par des virgules) et votre **source de tickets** (jira, github, trello ou aucune). Il écrit ensuite `epiflow.yml` dans votre projet et exporte les fichiers.
 
+**Attention : relancer l'onboarding (avec ou sans options) recrée `epiflow.yml` à partir de vos réponses et des options données.** Les réglages modifiés à la main, en particulier `include` et `exclude`, sont perdus, et le guidage, l'autonomie et la source de tickets repartent des valeurs du niveau si vous ne les redonnez pas. Pour garder vos modifications, éditez le fichier puis utilisez `--export-only` (voir plus bas), ou repassez vos `--include` / `--exclude`.
+
 Sans `--project`, le dossier courant est utilisé. Si vous lancez la commande depuis le clone d'EpiFlow lui-même, elle refuse (voir « Garanties »).
 
 ## Toutes les options
@@ -32,7 +34,7 @@ Sans `--project`, le dossier courant est utilisé. Si vous lancez la commande de
 | `--include` | Ajoute un élément du catalogue. À répéter. |
 | `--exclude` | Retire un élément du catalogue. À répéter. |
 | `--non-interactive` | Ne pose aucune question (utile en script). |
-| `--export-only` | Relit `epiflow.yml` et réexporte. |
+| `--export-only` | Relit `epiflow.yml` et réexporte. Les autres options de réglage (`--niveau`, `--provider`, `--tickets`, `--guidage`, `--autonomie`, `--include`, `--exclude`) sont alors ignorées sans message ; seuls `--project` et `--dry-run` comptent. |
 | `--dry-run` | Simule sans rien écrire. |
 | `-h` / `--help` | Affiche l'aide. |
 
@@ -65,7 +67,7 @@ Ouvrez `epiflow.yml` dans votre projet, modifiez une valeur (par exemple `guidag
 python3 epiflow.py --project ~/mon-projet --export-only
 ```
 
-`--export-only` relit `epiflow.yml` sans poser de question. Les réglages sont écrits en toutes lettres dans les fichiers exportés : il faut donc réexporter pour qu'un changement soit pris en compte.
+`--export-only` relit `epiflow.yml` sans poser de question. **Avec `--export-only`, seul `epiflow.yml` compte : `--niveau`, `--provider`, `--guidage`, `--include` et les autres options de réglage sont ignorées sans message.** Modifiez le fichier, ne les passez pas. Seuls `--project` et `--dry-run` restent pris en compte. Les réglages sont écrits en toutes lettres dans les fichiers exportés : il faut donc réexporter pour qu'un changement soit pris en compte.
 
 ## Tester sans risque
 
@@ -84,7 +86,11 @@ git pull
 python3 epiflow.py --project ~/mon-projet --export-only
 ```
 
-Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés.
+Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés, **mais seulement pour les fournisseurs encore configurés**.
+
+### Arrêter d'utiliser un fournisseur
+
+Si vous retirez un fournisseur (par exemple vous relancez avec `--provider claude` après avoir utilisé claude et gemini), EpiFlow ne nettoie pas ses fichiers : les `epiflow-*` de `.gemini/`, ainsi que la section de `GEMINI.md`, restent en place. **Supprimez-les à la main** : les dossiers et fichiers `epiflow-*` du fournisseur abandonné, et la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` dans son fichier de contexte.
 
 ## Ce qui apparaît dans votre projet
 

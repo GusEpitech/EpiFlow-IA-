@@ -48,7 +48,7 @@ Vous orchestrez un travail complet. Réglages par défaut : guidage `fait`, auto
 | intermédiaire | guide | valide |
 | avancé | fait | valide |
 
-Vous pouvez les changer à tout moment : option `--guidage` / `--autonomie`, ou modification d'`epiflow.yml` puis :
+Vous pouvez les changer à tout moment : option `--guidage` / `--autonomie` lors d'un nouvel onboarding (qui recrée `epiflow.yml`), ou modification d'`epiflow.yml` puis :
 
 ```bash
 python3 epiflow.py --project ~/mon-projet --export-only
@@ -71,7 +71,9 @@ exclude: []
 ## `include` et `exclude`
 
 - `include` ajoute des éléments du catalogue à ceux de votre niveau.
-- `exclude` en retire (l'exclusion l'emporte sur le niveau et sur `include`).
+- `exclude` en retire, y compris un élément ajouté par `include` : l'exclusion l'emporte toujours (vérifié dans le code).
+
+**Attention :** relancer l'onboarding (avec ou sans options) recrée `epiflow.yml` et remet `include` et `exclude` à vide si vous ne les repassez pas. Pour garder un `include`/`exclude` écrit à la main, modifiez le fichier puis lancez `--export-only` (qui ignore toutes les autres options).
 
 Les noms valides sont ceux du catalogue (voir le tableau du [README](../README.md)). Un nom inconnu provoque une erreur qui liste les noms valides.
 

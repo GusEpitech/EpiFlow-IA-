@@ -88,3 +88,28 @@ class DocsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CaveatsTest(unittest.TestCase):
+    def test_dropped_provider_cleanup_documented(self):
+        for rel in ("docs/demarrage.md", "docs/providers.md"):
+            t = read(rel)
+            self.assertIn("seulement pour les fournisseurs encore configurés" if rel.endswith("demarrage.md")
+                          else "ne concerne que les fournisseurs encore configurés", t)
+            self.assertIn("Supprimez-les à la main" if rel.endswith("demarrage.md")
+                          else "supprimez à la main", t)
+            self.assertIn("<!-- epiflow:end -->", t)
+
+    def test_rerun_overwrites_config_documented(self):
+        for rel in ("docs/demarrage.md", "docs/niveaux-et-reglages.md"):
+            t = read(rel)
+            self.assertIn("relancer l'onboarding", t)
+            self.assertIn("recrée `epiflow.yml`", t)
+            self.assertIn("`--export-only`", t)
+        self.assertIn("`include` et `exclude`", read("docs/niveaux-et-reglages.md"))
+
+    def test_export_only_ignores_other_flags_documented(self):
+        t = read("docs/demarrage.md")
+        self.assertIn("seul `epiflow.yml` compte", t)
+        self.assertIn("ignorées sans message", t)
+        self.assertIn("`--project` et `--dry-run`", t)

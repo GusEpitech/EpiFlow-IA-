@@ -14,6 +14,10 @@ EpiFlow écrit le même catalogue dans le format de chaque outil. Ce document do
 
 Dans le fichier de contexte, EpiFlow n'écrit que la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->`.
 
+## Abandonner un fournisseur
+
+Le nettoyage d'EpiFlow ne concerne que les fournisseurs encore configurés. Si vous cessez d'utiliser un fournisseur, supprimez à la main ses fichiers `epiflow-*` (skills et agents) et la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` de son fichier de contexte (`CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`).
+
 ## Les paliers de modèles
 
 Les agents du catalogue demandent un **palier** et non un modèle précis : `rapide`, `équilibré` ou `puissant`. Chaque adaptateur traduit le palier en modèle de son outil. Ainsi, quand un nom de modèle change, une seule ligne du code d'EpiFlow est à corriger.
