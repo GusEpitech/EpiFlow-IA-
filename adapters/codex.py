@@ -81,6 +81,7 @@ class CodexAdapter(Adapter):
     name = "codex"
     display_name = "Codex"
     context_file = "AGENTS.md"
+    output_roots = (CODEX_SKILLS_DIR, ".codex/agents")
     tier_models = TIER_MODELS
     supports_subagents = True
     native_fields = AGENT_FIELDS

@@ -19,6 +19,9 @@ class Output:
 class Adapter:
     name = ""
     context_file = ""
+    # dossiers (relatifs au projet) ou vivent les fichiers generes ; seuls ces
+    # dossiers sont examines pour elaguer les fichiers epiflow-* deselectionnes
+    output_roots = ()
     tier_models = {}  # palier -> modele (None : pas de modele force)
     supports_subagents = True
     display_name = ""  # nom lisible, utilise dans les avertissements

@@ -27,6 +27,7 @@ class GeminiAdapter(Adapter):
     name = "gemini"
     display_name = "Gemini CLI"
     context_file = "GEMINI.md"
+    output_roots = (".gemini/skills", ".gemini/agents")
     tier_models = TIER_MODELS
     supports_subagents = True
     native_fields = AGENT_FIELDS

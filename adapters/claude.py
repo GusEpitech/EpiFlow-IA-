@@ -25,6 +25,7 @@ class ClaudeAdapter(Adapter):
     name = "claude"
     display_name = "Claude Code"
     context_file = "CLAUDE.md"
+    output_roots = (".claude/skills", ".claude/agents")
     tier_models = TIER_MODELS
     supports_subagents = True
     native_fields = NATIVE_FIELDS
