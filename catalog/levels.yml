@@ -1,15 +1,32 @@
+# Listes cumulatives et autoritaires : chaque niveau liste tout ce qu'il installe
+# par defaut. Le niveau d'un element (frontmatter `level`) doit etre le plus bas
+# niveau qui le liste.
 débutant:
   defaults:
     guidage: explique
     autonomie: suggère
-  items: []
+  items:
+    - compagnon
+    - pedagogue
+    - slides
+    - journal
 intermédiaire:
   defaults:
     guidage: guide
     autonomie: valide
-  items: []
+  items:
+    - compagnon
+    - pedagogue
+    - slides
+    - journal
+    - guide-implementation
 avancé:
   defaults:
     guidage: fait
     autonomie: valide
-  items: []
+  items:
+    - compagnon
+    - pedagogue
+    - slides
+    - journal
+    - guide-implementation
