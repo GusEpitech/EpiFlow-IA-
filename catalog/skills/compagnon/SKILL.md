@@ -48,6 +48,7 @@ Route to a more specialised skill when it fits better. Use only the skills that 
 - `epiflow-guide-implementation`: step-by-step guidance to implement a feature or a ticket, with review and tests (usually installed from the intermédiaire level).
 - `epiflow-journal`: record a decision in the project's decision journal (`docs/journal.md`).
 - `epiflow-slides`: prepare the slides for the mid-term or the final defense.
+- `epiflow-rapport-diff`: explain what just changed in the code (uncommitted changes or a commit) with a short report and a visual HTML page, then send the student back to their own code.
 - `epiflow-workflow-orchestration`: handle a whole ticket in the advanced workflow (read the ticket and the code, plan with the user, implement, validate, open the PR); usually installed at the avancé level.
 - `epiflow-pr-github`: open a pull request on GitHub with `gh` once the work is finished and validated; usually installed at the avancé level.
 <!-- epiflow:if-lecteur-ticket -->- The agent `epiflow-lecteur-ticket` is a sub-agent driven by `epiflow-workflow-orchestration`: do not call it yourself, send the student to the workflow instead.

@@ -32,6 +32,7 @@ LEARNING_SKILLS = {
     "pedagogue": "débutant",
     "slides": "débutant",
     "journal": "débutant",
+    "rapport-diff": "débutant",
     "guide-implementation": "intermédiaire",
 }
 
@@ -117,9 +118,20 @@ class CatalogContentTests(unittest.TestCase):
 
     def test_beginner_set_matches_spec(self):
         got = names(select_items(self.cat, "débutant", [], []))
-        self.assertEqual(got, ["compagnon", "journal", "pedagogue", "slides"])
+        self.assertEqual(got, ["compagnon", "journal", "pedagogue", "rapport-diff", "slides"])
         for name in ("guide-implementation", "pr-github", "workflow-orchestration"):
             self.assertNotIn(name, got)
+
+    def test_rapport_diff_guards(self):
+        body = self.skill("rapport-diff").body
+        low = body.lower()
+        for needle in ("docs/rapports/", "numstat", "escape", "prefers-color-scheme",
+                       "non mesuré", "question", "open"):
+            self.assertIn(needle, low, needle)
+        self.assertTrue("read-only" in low or "never modif" in low)
+        self.assertTrue("no cdn" in low or "no external" in low)
+        self.assertNotIn("<script src", low)
+        self.assertNotRegex(low, r"https?://")
 
     def test_higher_levels_include_learning_skills(self):
         for level in ("intermédiaire", "avancé"):
