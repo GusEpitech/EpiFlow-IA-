@@ -94,6 +94,7 @@ et `AGENTS.md`, ce qui fonctionne tant que le contenu exporté est identique
 | `pedagogue` | skill | débutant | Explique un point en profondeur (notion, erreur, bout de code). |
 | `slides` | skill | débutant | Prépare les slides de la mi-parcours ou de la soutenance. |
 | `journal` | skill | débutant | Tient le journal des décisions du projet (`docs/journal.md`). |
+| `rapport-diff` | skill | débutant | Analyse vos modifications et produit un rapport visuel (texte + page HTML). |
 | `guide-implementation` | skill | intermédiaire | Vous guide pas à pas pour implémenter une fonctionnalité, avec tests. |
 | `pr-github` | skill | avancé | Ouvre une pull request propre avec `gh`, après confirmation. |
 | `workflow-orchestration` | workflow | avancé | Du ticket à la pull request : lecture, plan, implémentation, validation. |
@@ -107,7 +108,7 @@ Le niveau indiqué est celui à partir duquel l'élément est installé par déf
 
 | Niveau | Installé par défaut | Guidage | Autonomie de l'IA |
 |---|---|---|---|
-| 🌱 **Débutant** | compagnon, pédagogue, slides, journal | `explique` | `suggère` |
+| 🌱 **Débutant** | compagnon, pédagogue, slides, journal, rapport-diff | `explique` | `suggère` |
 | 🌿 **Intermédiaire** | + guide-implémentation | `guide` | `valide` |
 | 🌳 **Avancé** | + pr-github, orchestration et ses agents | `fait` | `valide` |
 
