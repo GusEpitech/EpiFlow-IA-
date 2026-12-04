@@ -36,6 +36,27 @@ class ConfigTests(unittest.TestCase):
             self.assertTrue(p.read_text(encoding="utf-8").startswith("# EpiFlow"))
             self.assertEqual(config.load(p), cfg)
 
+    def test_canonical_accepts_nfd_and_unaccented(self):
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", "débutant")
+        self.assertNotEqual(nfd, "débutant")
+        self.assertEqual(config.canonical(nfd, config.LEVELS), "débutant")
+        for raw, valid, want in (("debutant", config.LEVELS, "débutant"), ("Intermediaire", config.LEVELS, "intermédiaire"),
+                                 ("avance", config.LEVELS, "avancé"), ("suggere", config.AUTONOMIES, "suggère"),
+                                 ("explique", config.GUIDAGES, "explique")):
+            self.assertEqual(config.canonical(raw, valid), want)
+        self.assertEqual(config.canonical("zzz", config.LEVELS), "zzz")
+
+    def test_validate_normalizes_values_in_place(self):
+        cfg = config.default_for("débutant", self.cat)
+        cfg["providers"] = ["claude"]
+        cfg["niveau"], cfg["autonomie"] = "avance", "suggere"
+        config.validate(cfg, self.cat)
+        self.assertEqual((cfg["niveau"], cfg["autonomie"]), ("avancé", "suggère"))
+
+    def test_default_for_accepts_unaccented(self):
+        self.assertEqual(config.default_for("debutant", self.cat)["niveau"], "débutant")
+
     def test_validate_errors_name_key_and_values(self):
         base = config.default_for("débutant", self.cat)
         base["providers"] = ["claude"]

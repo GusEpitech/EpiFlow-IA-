@@ -59,8 +59,8 @@ def _ask(input_fn, out, question, valid, default=None):
         ans = input_fn("%s (%s)%s : " % (question, " | ".join(valid), suffix)).strip()
         if not ans and default:
             return default
-        if ans in valid:
-            return ans
+        if config.canonical(ans, valid) in valid:
+            return config.canonical(ans, valid)
         print("Réponse invalide. Valeurs possibles : %s" % ", ".join(valid), file=out)
 
 
@@ -83,9 +83,9 @@ def _build_config(args, catalog, input_fn, out):
         level = _ask(input_fn, out, "Votre niveau", LEVELS)
     cfg = config.default_for(level, catalog)
     if args.guidage:
-        cfg["guidage"] = args.guidage
+        cfg["guidage"] = config.canonical(args.guidage, config.GUIDAGES)
     if args.autonomie:
-        cfg["autonomie"] = args.autonomie
+        cfg["autonomie"] = config.canonical(args.autonomie, config.AUTONOMIES)
     if args.provider:
         cfg["providers"] = list(args.provider)
     elif interactive:
@@ -93,7 +93,7 @@ def _build_config(args, catalog, input_fn, out):
     else:
         raise config.ConfigError("aucun fournisseur : utilisez --provider (valeurs : %s)" % ", ".join(sorted(ADAPTERS)))
     if args.tickets:
-        cfg["ticket_source"] = args.tickets
+        cfg["ticket_source"] = config.canonical(args.tickets, config.TICKET_SOURCES)
     elif interactive:
         cfg["ticket_source"] = _ask(input_fn, out, "Source de tickets", config.TICKET_SOURCES, "aucune")
     cfg["include"] = list(args.include or [])

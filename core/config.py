@@ -1,5 +1,6 @@
 """Lecture, ecriture et validation de epiflow.yml (reglages de l'etudiant)."""
 
+import unicodedata
 from pathlib import Path
 
 from adapters import ADAPTERS
@@ -27,6 +28,27 @@ class ConfigError(Exception):
     """Configuration invalide (message en francais)."""
 
 
+def _fold(text):
+    """Minuscules sans accents (comparaison tolerante)."""
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+def canonical(value, valid):
+    """Valeur canonique (accentuee) pour une saisie : normalisee en NFC, et acceptee
+    sans accents ni casse. Une valeur inconnue est retournee normalisee, telle quelle."""
+    if not isinstance(value, str):
+        return value
+    v = unicodedata.normalize("NFC", value).strip()
+    if v in valid:
+        return v
+    folded = _fold(v)
+    for candidate in valid:
+        if _fold(candidate) == folded:
+            return candidate
+    return v
+
+
 def load(path):
     path = Path(path)
     try:
@@ -51,6 +73,7 @@ def default_for(level, catalog=None):
     if catalog is None:
         from core.catalog import load_catalog
         catalog = load_catalog(Path(__file__).resolve().parent.parent / "catalog")
+    level = canonical(level, LEVELS)
     if level not in LEVELS:
         raise ConfigError("niveau inconnu '%s' (valeurs : %s)" % (level, ", ".join(LEVELS)))
     d = (catalog.levels.get(level) or {}).get("defaults") or {}
@@ -66,6 +89,8 @@ def default_for(level, catalog=None):
 
 
 def _choice(cfg, key, valid):
+    if key in cfg:
+        cfg[key] = canonical(cfg[key], valid)
     if cfg.get(key) not in valid:
         raise ConfigError("%s inconnu : '%s' (valeurs : %s)" % (key, cfg.get(key), ", ".join(valid)))
 

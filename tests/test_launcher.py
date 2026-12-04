@@ -103,6 +103,23 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("explique", out)
         self.assertEqual(self.tree(), before)
 
+    def test_unaccented_and_nfd_options_accepted(self):
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", "intermédiaire")
+        code, out = self.run_main(["--non-interactive", "--niveau", nfd, "--provider", "claude",
+                                   "--tickets", "aucune", "--autonomie", "suggere", "--guidage", "Fait"])
+        self.assertEqual(code, 0, out)
+        text = (self.proj / "epiflow.yml").read_text(encoding="utf-8")
+        self.assertIn("niveau: intermédiaire", text)
+        self.assertIn("autonomie: suggère", text)
+        self.assertIn("guidage: fait", text)
+
+    def test_interactive_accepts_unaccented(self):
+        answers = iter(["debutant", "claude", ""])
+        code, out = self.run_main([], input_fn=lambda prompt: next(answers))
+        self.assertEqual(code, 0, out)
+        self.assertIn("niveau: débutant", (self.proj / "epiflow.yml").read_text(encoding="utf-8"))
+
     def test_export_only_applies_edited_guidage(self):
         cat = Path(self._t.name + "-cat")
         shutil.copytree(CATALOG, cat)
