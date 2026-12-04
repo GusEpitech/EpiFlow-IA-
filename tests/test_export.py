@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path, PurePosixPath
 from unittest import mock
 
+from dataclasses import replace
+
 import adapters  # noqa: F401  (enregistre les adaptateurs)
 from adapters.base import ADAPTERS
 from core import export
@@ -33,9 +35,9 @@ TREES = {
         "context": "CLAUDE.md",
     },
     "gemini": {
-        "base": [".gemini/agents/epiflow-pedagogue.md", ".gemini/skills/epiflow-compagnon/SKILL.md"],
-        "pr": [".gemini/skills/epiflow-pr-github/SKILL.md"],
-        "context": "GEMINI.md",
+        "base": [".agents/agents/epiflow-pedagogue.md", ".agents/skills/epiflow-compagnon/SKILL.md"],
+        "pr": [".agents/skills/epiflow-pr-github/SKILL.md"],
+        "context": "AGENTS.md",
     },
     "codex": {
         "base": [".codex/agents/epiflow-pedagogue.toml", ".agents/skills/epiflow-compagnon/SKILL.md"],
@@ -228,12 +230,85 @@ class PruneTest(ExportTestCase):
 
     def test_dropped_provider_files_are_pruned_but_user_files_kept(self):
         self.run_export(cfg(providers=["gemini"]))
-        mine = self.project / ".gemini/agents/epiflow-mine.md"
+        mine = self.project / ".agents/agents/epiflow-mine.md"
         mine.write_text("a moi\n", encoding="utf-8")
         rep = self.run_export(cfg(providers=["claude"]))
-        self.assertFalse((self.project / ".gemini/agents/epiflow-pedagogue.md").exists())
-        self.assertIn(".gemini/agents/epiflow-pedagogue.md", rep.pruned)
+        self.assertFalse((self.project / ".agents/agents/epiflow-pedagogue.md").exists())
+        self.assertIn(".agents/agents/epiflow-pedagogue.md", rep.pruned)
         self.assertTrue(mine.exists())
+
+
+class SharedPathTest(ExportTestCase):
+    """Codex et Antigravity partagent .agents/skills et AGENTS.md."""
+
+    SKILL = ".agents/skills/epiflow-compagnon/SKILL.md"
+
+    def tweak(self, name, rel_suffix, old, new):
+        real = ADAPTERS[name].convert
+
+        def convert(item, body):
+            outs = real(item, body)
+            return [replace(o, content=o.content.replace(old, new)) if o.path.endswith(rel_suffix) else o
+                    for o in outs]
+        return mock.patch.object(ADAPTERS[name], "convert", side_effect=convert)
+
+    def test_identical_shared_files_written_once(self):
+        rep = self.run_export(cfg(providers=["codex", "gemini"]))
+        self.assertEqual(rep.written.count(self.SKILL), 1)
+        self.assertEqual(rep.written.count("AGENTS.md"), 1)
+        self.assertEqual(rep.warnings, [])
+        text = (self.project / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertEqual(text.count(START), 1)
+        rep2 = self.run_export(cfg(providers=["codex", "gemini"]))
+        self.assertEqual(rep2.written, [])
+        self.assertEqual(rep2.unchanged.count(self.SKILL), 1)
+
+    def test_differing_shared_skill_aborts_before_writing(self):
+        before = tree_hash(self.project)
+        with self.tweak("gemini", "epiflow-compagnon/SKILL.md", "<!--", "DIFF <!--"):
+            with self.assertRaises(ExportError) as cm:
+                self.run_export(cfg(providers=["codex", "gemini"]))
+        msg = str(cm.exception)
+        self.assertIn(self.SKILL, msg)
+        self.assertIn("codex", msg)
+        self.assertIn("gemini", msg)
+        self.assertEqual(tree_hash(self.project), before)
+        self.assertEqual(files_of(self.project), [])
+
+    def test_differing_shared_context_aborts_before_writing(self):
+        with mock.patch.object(ADAPTERS["gemini"], "context_section", return_value="autre\n"):
+            with self.assertRaises(ExportError) as cm:
+                self.run_export(cfg(providers=["codex", "gemini"]))
+        self.assertIn("AGENTS.md", str(cm.exception))
+        self.assertEqual(files_of(self.project), [])
+
+    def test_same_adapter_twice_still_an_error(self):
+        real = ADAPTERS["codex"].convert
+        with mock.patch.object(ADAPTERS["codex"], "convert",
+                               side_effect=lambda i, b: real(i, b) + real(i, b)):
+            with self.assertRaises(ExportError):
+                self.run_export(cfg(providers=["codex"]))
+
+    def test_prune_keeps_shared_file_still_wanted(self):
+        self.run_export(cfg(providers=["codex", "gemini"]))
+        shared = self.project / self.SKILL
+        for providers in (["codex"], ["gemini"]):
+            rep = self.run_export(cfg(providers=providers))
+            self.assertTrue(shared.exists(), providers)
+            self.assertNotIn(self.SKILL, rep.pruned)
+
+    def test_prune_removes_shared_file_once_when_nobody_wants_it(self):
+        self.run_export(cfg(providers=["codex", "gemini"]))
+        rep = self.run_export(cfg(providers=["claude"]))
+        self.assertEqual(rep.pruned.count(self.SKILL), 1)
+        self.assertFalse((self.project / self.SKILL).exists())
+
+    def test_prune_leaves_user_file_in_shared_dir(self):
+        self.run_export(cfg(providers=["codex", "gemini"]))
+        mine = self.write(".agents/skills/epiflow-compagnon/SKILL.md", "a moi\n")
+        rep = self.run_export(cfg(providers=["claude"]))
+        self.assertTrue(mine.exists())
+        self.assertNotIn(self.SKILL, rep.pruned)
 
 
 class SafetyTest(ExportTestCase):
@@ -254,13 +329,13 @@ class SafetyTest(ExportTestCase):
         import os
         if os.geteuid() == 0:
             self.skipTest("root ignore les permissions")
-        root = self.project / ".gemini" / "agents"
+        root = self.project / ".agents" / "agents"
         root.mkdir(parents=True)
         root.chmod(0)
         self.addCleanup(root.chmod, 0o755)
         with self.assertRaises(ExportError) as cm:
             self.run_export(cfg(), dry_run=True)
-        self.assertIn(".gemini/agents", str(cm.exception))
+        self.assertIn(".agents/agents", str(cm.exception))
 
     def test_refuses_missing_or_file_project(self):
         with self.assertRaises(ExportError) as cm:
@@ -340,7 +415,7 @@ class SafetyTest(ExportTestCase):
 
     def test_output_roots_values(self):
         self.assertEqual(ADAPTERS["claude"].output_roots, (".claude/skills", ".claude/agents"))
-        self.assertEqual(ADAPTERS["gemini"].output_roots, (".gemini/skills", ".gemini/agents"))
+        self.assertEqual(ADAPTERS["gemini"].output_roots, (".agents/skills", ".agents/agents"))
         self.assertEqual(ADAPTERS["codex"].output_roots, (".agents/skills", ".codex/agents"))
 
 
@@ -411,7 +486,8 @@ class MatrixTest(ExportTestCase):
         expected = []
         for tree in TREES.values():
             expected += tree["base"] + tree["pr"] + [tree["context"]]
-        self.assertEqual(files_of(self.project), sorted(expected))
+        # codex et gemini (Antigravity) partagent .agents/skills et AGENTS.md : ecrits une fois
+        self.assertEqual(files_of(self.project), sorted(set(expected)))
 
 
 REAL_CATALOG = REPO_ROOT / "catalog"

@@ -1,33 +1,40 @@
-"""Adaptateur Gemini CLI."""
+"""Adaptateur Antigravity CLI (`agy`), qui remplace Gemini CLI depuis le 2026-06-18.
+
+L'identifiant de fournisseur reste `gemini` (compatibilite avec les epiflow.yml existants)."""
 
 from adapters.base import Adapter, Output, markdown_document, register
 
-# Source : Gemini CLI docs (via Context7, depot google-gemini/gemini-cli :
-# docs/core/subagents.md, docs/cli/creating-skills.md, docs/reference/configuration.md),
-# verifie le 2026-12-03.
-# La doc ne cite que deux modeles distincts (flash-preview, pro-preview) : rapide et
-# équilibré partagent donc le meme modele et seront fusionnes par effective_tiers().
+# Source : documentation officielle Antigravity (antigravity.google/docs), verifiee le 2026-12-03.
+# - skills de projet : .agents/skills/<nom>/SKILL.md (frontmatter : description obligatoire,
+#   name optionnel) ; le dossier est le meme que celui de Codex ;
+# - sous-agents : .agents/agents/<nom>.md (frontmatter YAML name et description obligatoires,
+#   tools et model optionnels ; le corps est le prompt systeme) ;
+# - contexte : AGENTS.md et GEMINI.md sont tous deux lus (espace de travail et parents).
+# Le champ `model` documente accepte `inherit` (defaut), `flash` et `pro`. Ces alias evitent
+# d'epingler un identifiant que l'etudiant n'aurait pas (Hydrogen est le modele par defaut des
+# comptes Free/Plus ; Neon et Carbon exigent un abonnement Pro ou plus). rapide et équilibré
+# partagent donc le meme alias et sont fusionnes par effective_tiers().
 TIER_MODELS = {
-    "rapide": "gemini-3-flash-preview",
-    "équilibré": "gemini-3-flash-preview",
-    "puissant": "gemini-3-pro-preview",
+    "rapide": "flash",
+    "équilibré": "flash",
+    "puissant": "pro",
 }
 
-# Skills : seuls name et description sont lus par Gemini CLI.
+# Skills : name et description.
 SKILL_FIELDS = {"name", "description"}
 # Agents : champs documentes du frontmatter (corps = prompt systeme).
-AGENT_FIELDS = {
-    "name", "description", "kind", "tools", "mcpServers", "model",
-    "temperature", "max_turns", "timeout_mins",
-}
+AGENT_FIELDS = {"name", "description", "tools", "model"}
+
+SKILLS_DIR = ".agents/skills"
+AGENTS_DIR = ".agents/agents"
 
 
 @register
 class GeminiAdapter(Adapter):
     name = "gemini"
-    display_name = "Gemini CLI"
-    context_file = "GEMINI.md"
-    output_roots = (".gemini/skills", ".gemini/agents")
+    display_name = "Antigravity (agy)"
+    context_file = "AGENTS.md"
+    output_roots = (SKILLS_DIR, AGENTS_DIR)
     tier_models = TIER_MODELS
     supports_subagents = True
     native_fields = AGENT_FIELDS
@@ -36,7 +43,7 @@ class GeminiAdapter(Adapter):
     def convert(self, item, rendered_body):
         name, content = markdown_document(self, item, rendered_body)
         if item.kind == "agent":
-            path = ".gemini/agents/%s.md" % name
+            path = "%s/%s.md" % (AGENTS_DIR, name)
         else:  # skills et workflows
-            path = ".gemini/skills/%s/SKILL.md" % name
+            path = "%s/%s/SKILL.md" % (SKILLS_DIR, name)
         return [Output(path, content, False)]

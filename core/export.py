@@ -129,7 +129,7 @@ def expand_items(adapter, items):
 def _collect_outputs(adapters, items, catalog, config, report):
     """Rend et convertit tous les elements. Retourne [(adaptateur, chemin relatif, Output)]."""
     settings = {k: config[k] for k in SETTINGS_KEYS}
-    outputs, seen = [], set()
+    outputs, seen = [], {}  # seen : chemin -> (adaptateur, Output)
     for adapter in adapters:
         adapter.drain_warnings()  # instances partagees : on repart d'une liste vide
         try:
@@ -152,11 +152,23 @@ def _collect_outputs(adapters, items, catalog, config, report):
             produced.append(Output(adapter.context_file, adapter.context_section(exported, settings, catalog.settings), True))
         finally:
             report.warnings.extend(adapter.drain_warnings())
+        own = set()
         for out in produced:
             rel = _check_output_path(adapter, out)
-            if rel in seen:
+            if rel in own:
                 raise ExportError("chemin produit deux fois : %s" % rel)
-            seen.add(rel)
+            own.add(rel)
+            if rel in seen:
+                # chemin partage entre fournisseurs (.agents/skills, AGENTS.md) : tolere si
+                # le contenu est identique (ecrit une seule fois), sinon export annule
+                other, prev = seen[rel]
+                if prev.content != out.content or prev.managed_section != out.managed_section:
+                    raise ExportError(
+                        "export annulé, aucun fichier modifié : les fournisseurs '%s' et '%s' veulent "
+                        "écrire %s avec un contenu différent (chemin partagé). Choisissez un seul des "
+                        "deux fournisseurs pour ce projet." % (other.name, adapter.name, rel))
+                continue
+            seen[rel] = (adapter, out)
             outputs.append((adapter, rel, out))
     return outputs
 
@@ -305,7 +317,7 @@ def _plan_prune(project, adapters, expected, report):
                 rel = path.relative_to(project).as_posix()
                 if rel not in expected and _generated_file(path):
                     pruned.append(rel)
-    return sorted(pruned)
+    return sorted(set(pruned))  # les racines peuvent etre partagees entre adaptateurs
 
 
 def _apply_write(project, w, report):
