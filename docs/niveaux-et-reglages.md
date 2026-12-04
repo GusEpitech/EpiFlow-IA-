@@ -10,7 +10,9 @@ Chaque niveau contient celui d'avant, plus de nouveaux éléments.
 
 Vous découvrez l'IA. Réglages par défaut : guidage `explique`, autonomie `suggère`.
 
-Éléments installés : `compagnon`, `pedagogue`, `slides`, `journal`.
+Éléments installés : `compagnon`, `pedagogue`, `slides`, `journal`, `rapport-diff`.
+
+Le skill `rapport-diff` analyse vos modifications (celles de l'IA ou les vôtres) avec `git diff` et vous en rend un court rapport, puis une page HTML avec des graphiques simples, écrite dans `docs/rapports/rapport-AAAA-MM-JJ-HHMM.html`. La page est autonome : elle s'ouvre hors ligne, sans rien d'autre à installer. Avec l'autonomie `suggère`, l'IA n'écrit ni n'ouvre rien sans votre accord et vous donne le contenu du rapport à la place.
 
 > Les agents demandent un palier de modèle (`rapide`, `équilibré`, `puissant`) traduit par chaque outil : voir [providers.md](providers.md). L'agent `implementeur` donne toujours trois agents (rapide, équilibré, puissant), même si deux paliers partagent le même modèle (Antigravity : `rapide` et `équilibré` pointent vers le même alias `flash`).
 

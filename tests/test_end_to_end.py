@@ -23,7 +23,7 @@ ALLOWED_TOP = {
     "codex": {".codex", ".agents", "AGENTS.md", "epiflow.yml"},
 }
 
-BEGINNER = {"compagnon", "pedagogue", "slides", "journal"}
+BEGINNER = {"compagnon", "pedagogue", "slides", "journal", "rapport-diff"}
 INTERMEDIATE = BEGINNER | {"guide-implementation"}
 ADVANCED_SKILLS = INTERMEDIATE | {"pr-github", "workflow-orchestration"}
 READERS = {"lecteur-ticket", "lecteur-code"}
@@ -234,9 +234,9 @@ class EndToEnd(unittest.TestCase):
             self.assertIn("name: %s" % expected_name, lines[1:end], rel)
             self.assertTrue(any(l.startswith("description:") for l in lines[1:end]), rel)
             checked += 1
-        # 7 skills Claude + 7 skills partages codex/Antigravity (.agents/skills, ecrits une fois)
+        # 8 skills Claude + 8 skills partages codex/Antigravity (.agents/skills, ecrits une fois)
         # + 5 agents par fournisseur
-        self.assertEqual(checked, 2 * 7 + 3 * 5)
+        self.assertEqual(checked, 2 * 8 + 3 * 5)
 
     def test_e2e_codex_and_gemini_share_identical_skill_and_context(self):
         code, out = run_epiflow(self.proj, *export_args("avancé", "codex", "gemini"))

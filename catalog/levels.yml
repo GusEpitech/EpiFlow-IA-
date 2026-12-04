@@ -10,6 +10,7 @@ débutant:
     - pedagogue
     - slides
     - journal
+    - rapport-diff
 intermédiaire:
   defaults:
     guidage: guide
@@ -19,6 +20,7 @@ intermédiaire:
     - pedagogue
     - slides
     - journal
+    - rapport-diff
     - guide-implementation
 avancé:
   defaults:
@@ -29,6 +31,7 @@ avancé:
     - pedagogue
     - slides
     - journal
+    - rapport-diff
     - guide-implementation
     - pr-github
     - workflow-orchestration
