@@ -55,7 +55,9 @@ class ClaudeAdapterTest(unittest.TestCase):
         self.assertIn("model: opus", out.content)
 
     def test_context_section_lists_installed_skills(self):
-        section = self.adapter.context_section(list(self.cat.items.values()), CONFIG)
+        section = self.adapter.context_section(list(self.cat.items.values()), CONFIG, self.cat.settings)
+        self.assertIn("Explain.", section)
+        self.assertIn("EVERY request", section)
         self.assertIn("Skills et agents EpiFlow installés", section)
         self.assertIn("epiflow-compagnon", section)
         self.assertIn("Companion skill for beginners", section)

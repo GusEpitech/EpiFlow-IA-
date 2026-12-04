@@ -145,6 +145,26 @@ class EndToEnd(unittest.TestCase):
         self.assertIn(FAIT_TEXT, text)
         self.assertNotIn(EXPLIQUE_TEXT, text)
 
+    def test_e2e_context_section_carries_learning_rules(self):
+        for provider in ("claude", "gemini", "codex"):
+            with self.subTest(provider=provider), tempfile.TemporaryDirectory() as d:
+                code, out = run_epiflow(d, *export_args("débutant", provider))
+                self.assertEqual(code, 0, out)
+                ctx = Path(d) / CONTEXT[provider]
+                text = ctx.read_text(encoding="utf-8")
+                self.assertIn(EXPLIQUE_TEXT, text)
+                self.assertIn("EVERY request", text)
+                self.assertIn("French", text)
+                self.assertIn("débutant", text)
+                cfg = Path(d) / "epiflow.yml"
+                cfg.write_text(cfg.read_text(encoding="utf-8").replace("guidage: explique", "guidage: fait"),
+                               encoding="utf-8")
+                code, out = run_epiflow(d, "--export-only")
+                self.assertEqual(code, 0, out)
+                text = ctx.read_text(encoding="utf-8")
+                self.assertIn(FAIT_TEXT, text)
+                self.assertNotIn(EXPLIQUE_TEXT, text)
+
     def test_e2e_lowering_level_prunes_and_keeps_user_files(self):
         code, out = run_epiflow(self.proj, *export_args("avancé", "claude"))
         self.assertEqual(code, 0, out)

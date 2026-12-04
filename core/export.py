@@ -149,7 +149,7 @@ def _collect_outputs(adapters, items, catalog, config, report):
                               supports_subagents=adapter.supports_subagents,
                               implementer_tiers=implementer_tiers, installed_agents=installed_agents)
                 produced.extend(adapter.convert(it, body))
-            produced.append(Output(adapter.context_file, adapter.context_section(exported, settings), True))
+            produced.append(Output(adapter.context_file, adapter.context_section(exported, settings, catalog.settings), True))
         finally:
             report.warnings.extend(adapter.drain_warnings())
         for out in produced:

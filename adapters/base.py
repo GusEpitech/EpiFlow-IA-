@@ -4,7 +4,7 @@ ou vivent les specificites (chemins, table palier -> modele, champs natifs)."""
 import json
 from dataclasses import dataclass
 
-from core.templating import provider_overrides
+from core.templating import _need, _text, provider_overrides
 
 GENERATED_MARK = "epiflow:generated"
 
@@ -39,8 +39,25 @@ class Adapter:
         """Convertit un element deja rendu en fichiers. Ne rend pas le template."""
         raise NotImplementedError
 
-    def context_section(self, items, settings):
-        lines = ["Skills et agents EpiFlow installés :", ""]
+    def context_section(self, items, settings, catalog_settings):
+        """Section geree du fichier de contexte global : le seul fichier toujours lu par
+        l'IA, donc il porte les regles d'apprentissage (identiques pour les 3 fournisseurs)."""
+        niveau = _need(settings, "niveau")
+        guidage = _need(settings, "guidage")
+        autonomie = _need(settings, "autonomie")
+        lines = [
+            "## EpiFlow learning rules",
+            "",
+            "This project is used by a student who is learning. The rules below apply to EVERY request "
+            "in this project, even when no EpiFlow skill is invoked. Reply to the student in French.",
+            "",
+            "- Student level: %s." % niveau,
+            "- Guidance (`%s`): %s" % (guidage, _text(catalog_settings, "guidage", guidage)),
+            "- Autonomy (`%s`): %s" % (autonomie, _text(catalog_settings, "autonomie", autonomie)),
+            "",
+            "Skills et agents EpiFlow installés :",
+            "",
+        ]
         for it in sorted(items, key=lambda i: (i.kind, i.name)):
             lines.append("- `epiflow-%s` (%s) : %s" % (it.name, it.kind, it.description))
         return "\n".join(lines) + "\n"
