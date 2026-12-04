@@ -36,6 +36,22 @@ class ConfigTests(unittest.TestCase):
             self.assertTrue(p.read_text(encoding="utf-8").startswith("# EpiFlow"))
             self.assertEqual(config.load(p), cfg)
 
+    def test_header_has_real_export_command(self):
+        import shlex
+        cfg = config.default_for("débutant", self.cat)
+        cfg["providers"] = ["claude"]
+        repo = Path(config.__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as t:
+            proj = Path(t) / "mon projet"
+            proj.mkdir()
+            config.write(proj / "epiflow.yml", cfg)
+            text = (proj / "epiflow.yml").read_text(encoding="utf-8")
+            expected = "python3 %s --project %s --export-only" % (
+                shlex.quote(str(repo / "epiflow.py")), shlex.quote(str(proj.resolve())))
+            self.assertIn(expected, text)
+            self.assertNotIn("relancez : python3 epiflow.py", text)
+            self.assertEqual(config.load(proj / "epiflow.yml"), cfg)
+
     def test_canonical_accepts_nfd_and_unaccented(self):
         import unicodedata
         nfd = unicodedata.normalize("NFD", "débutant")

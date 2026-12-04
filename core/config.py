@@ -1,5 +1,6 @@
 """Lecture, ecriture et validation de epiflow.yml (reglages de l'etudiant)."""
 
+import shlex
 import unicodedata
 from pathlib import Path
 
@@ -14,7 +15,7 @@ KEYS = ("niveau", "guidage", "autonomie", "ticket_source", "providers", "include
 
 HEADER = (
     "# EpiFlow : réglages de votre projet.\n"
-    "# Modifiez une valeur puis relancez : python3 epiflow.py --export-only\n"
+    "# Modifiez une valeur puis relancez : %s\n"
     "# niveau : débutant | intermédiaire | avancé\n"
     "# guidage : explique | guide | fait\n"
     "# autonomie : suggère | valide | autonome\n"
@@ -64,9 +65,17 @@ def load(path):
     return data
 
 
+def export_command(project):
+    """Commande reelle (chemins absolus) pour reexporter depuis le projet."""
+    launcher = Path(__file__).resolve().parent.parent / "epiflow.py"
+    return "python3 %s --project %s --export-only" % (
+        shlex.quote(str(launcher)), shlex.quote(str(Path(project).resolve())))
+
+
 def write(path, cfg):
     body = yamlmini.dumps({k: cfg[k] for k in KEYS})
-    Path(path).write_text(HEADER + body, encoding="utf-8")
+    header = HEADER % export_command(Path(path).resolve().parent)
+    Path(path).write_text(header + body, encoding="utf-8")
 
 
 def default_for(level, catalog=None):
