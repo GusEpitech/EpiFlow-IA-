@@ -226,10 +226,14 @@ class PruneTest(ExportTestCase):
         rep = self.run_export(cfg(include=["pr-github"]))
         self.assertIn(".claude/skills/epiflow-pr-github/SKILL.md", rep.written)
 
-    def test_other_provider_files_not_pruned(self):
+    def test_dropped_provider_files_are_pruned_but_user_files_kept(self):
         self.run_export(cfg(providers=["gemini"]))
-        self.run_export(cfg(providers=["claude"]))
-        self.assertTrue((self.project / ".gemini/agents/epiflow-pedagogue.md").exists())
+        mine = self.project / ".gemini/agents/epiflow-mine.md"
+        mine.write_text("a moi\n", encoding="utf-8")
+        rep = self.run_export(cfg(providers=["claude"]))
+        self.assertFalse((self.project / ".gemini/agents/epiflow-pedagogue.md").exists())
+        self.assertIn(".gemini/agents/epiflow-pedagogue.md", rep.pruned)
+        self.assertTrue(mine.exists())
 
 
 class SafetyTest(ExportTestCase):
@@ -237,14 +241,26 @@ class SafetyTest(ExportTestCase):
         watched = [REPO_ROOT / p for p in ("CLAUDE.md", ".claude/skills", ".claude/agents")]
         before = [p.exists() for p in watched]
         with self.assertRaises(ExportError) as cm:
-            run(REPO_ROOT, cfg(), CATALOG)
+            run(REPO_ROOT, cfg(), CATALOG, dry_run=True)
         self.assertIn("clone", str(cm.exception))
         self.assertEqual([p.exists() for p in watched], before)
         # via un lien symbolique vers le clone
         link = self.tmp / "lien-clone"
         link.symlink_to(REPO_ROOT, target_is_directory=True)
         with self.assertRaises(ExportError):
-            run(link, cfg(), CATALOG)
+            run(link, cfg(), CATALOG, dry_run=True)
+
+    def test_unreadable_output_root_is_clean_error(self):
+        import os
+        if os.geteuid() == 0:
+            self.skipTest("root ignore les permissions")
+        root = self.project / ".gemini" / "agents"
+        root.mkdir(parents=True)
+        root.chmod(0)
+        self.addCleanup(root.chmod, 0o755)
+        with self.assertRaises(ExportError) as cm:
+            self.run_export(cfg(), dry_run=True)
+        self.assertIn(".gemini/agents", str(cm.exception))
 
     def test_refuses_missing_or_file_project(self):
         with self.assertRaises(ExportError) as cm:

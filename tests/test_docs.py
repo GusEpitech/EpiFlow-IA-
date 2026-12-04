@@ -94,10 +94,11 @@ class CaveatsTest(unittest.TestCase):
     def test_dropped_provider_cleanup_documented(self):
         for rel in ("docs/demarrage.md", "docs/providers.md"):
             t = read(rel)
-            self.assertIn("seulement pour les fournisseurs encore configurés" if rel.endswith("demarrage.md")
-                          else "ne concerne que les fournisseurs encore configurés", t)
-            self.assertIn("Supprimez-les à la main" if rel.endswith("demarrage.md")
-                          else "supprimez à la main", t)
+            self.assertNotIn("encore configurés", t)
+            self.assertIn("fournisseur que vous avez abandonné" if rel.endswith("demarrage.md")
+                          else "porte sur tous les fournisseurs", t)
+            self.assertIn("supprimez-la à la main" if rel.endswith("demarrage.md")
+                          else "supprimez à la main la section", t)
             self.assertIn("<!-- epiflow:end -->", t)
 
     def test_rerun_overwrites_config_documented(self):

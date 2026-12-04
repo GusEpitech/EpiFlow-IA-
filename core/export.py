@@ -65,7 +65,7 @@ def run(project, config, catalog_root, dry_run=False):
 
     writes = _plan_writes(project, outputs, report)
     expected = {rel for (_, rel, _) in outputs}
-    report.pruned = _plan_prune(project, adapters, expected, report)
+    report.pruned = _plan_prune(project, list(ADAPTERS.values()), expected, report)
 
     if not dry_run:
         for w in writes:
@@ -275,7 +275,7 @@ def _generated_file(path):
 
 
 def _plan_prune(project, adapters, expected, report):
-    """Fichiers generes epiflow-* des racines des adaptateurs configures qui ne sont
+    """Fichiers generes epiflow-* des racines de tous les adaptateurs qui ne sont
     plus produits. Les liens symboliques ne sont ni suivis ni supprimes."""
     pruned = []
     for adapter in adapters:
@@ -286,8 +286,11 @@ def _plan_prune(project, adapters, expected, report):
             if not rootdir.is_dir() or rootdir.is_symlink():
                 continue
             candidates = []
-            with os.scandir(rootdir) as it:
-                entries = sorted(it, key=lambda e: e.name)
+            try:
+                with os.scandir(rootdir) as it:
+                    entries = sorted(it, key=lambda e: e.name)
+            except OSError as e:
+                raise ExportError("%s : dossier illisible (%s)" % (root, e)) from e
             for entry in entries:
                 if not entry.name.startswith(PREFIX) or entry.is_symlink():
                     continue

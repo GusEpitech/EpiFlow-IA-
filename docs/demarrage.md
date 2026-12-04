@@ -86,11 +86,11 @@ git pull
 python3 epiflow.py --project ~/mon-projet --export-only
 ```
 
-Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés, **mais seulement pour les fournisseurs encore configurés**.
+Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés, y compris ceux d'un fournisseur que vous avez abandonné (seuls les fichiers portant l'en-tête EpiFlow sont supprimés : vos propres fichiers ne sont jamais touchés).
 
 ### Arrêter d'utiliser un fournisseur
 
-Si vous retirez un fournisseur (par exemple vous relancez avec `--provider claude` après avoir utilisé claude et gemini), EpiFlow ne nettoie pas ses fichiers : les `epiflow-*` de `.gemini/`, ainsi que la section de `GEMINI.md`, restent en place. **Supprimez-les à la main** : les dossiers et fichiers `epiflow-*` du fournisseur abandonné, et la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` dans son fichier de contexte.
+Si vous retirez un fournisseur (par exemple vous relancez avec `--provider claude` après avoir utilisé claude et gemini), EpiFlow supprime au prochain export les fichiers `epiflow-*` générés de `.gemini/` (skills et agents). En revanche la section de `GEMINI.md` reste en place : **supprimez-la à la main**, c'est-à-dire la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` dans son fichier de contexte.
 
 ## Ce qui apparaît dans votre projet
 

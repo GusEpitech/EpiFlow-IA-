@@ -16,7 +16,7 @@ Dans le fichier de contexte, EpiFlow n'écrit que la section entre `<!-- epiflow
 
 ## Abandonner un fournisseur
 
-Le nettoyage d'EpiFlow ne concerne que les fournisseurs encore configurés. Si vous cessez d'utiliser un fournisseur, supprimez à la main ses fichiers `epiflow-*` (skills et agents) et la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` de son fichier de contexte (`CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`).
+Le nettoyage d'EpiFlow porte sur tous les fournisseurs : si vous cessez d'en utiliser un, ses fichiers `epiflow-*` générés (skills et agents) sont supprimés au prochain export. Seule la section de son fichier de contexte reste : supprimez à la main la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` de son fichier de contexte (`CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`).
 
 ## Les paliers de modèles
 
