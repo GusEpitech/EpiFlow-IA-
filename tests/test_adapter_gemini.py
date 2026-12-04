@@ -77,11 +77,11 @@ class GeminiAdapterTest(unittest.TestCase):
         self.assertEqual(GeminiAdapter.tier_models,
                          {"rapide": "flash", "équilibré": "flash", "puissant": "pro"})
 
-    def test_tiers_merge_when_provider_lacks_distinct_models(self):
+    def test_two_tiers_share_one_alias_without_merging(self):
         t = GeminiAdapter.tier_models
         self.assertEqual(t["rapide"], t["équilibré"])
         self.assertNotEqual(t["équilibré"], t["puissant"])
-        self.assertEqual(self.adapter.effective_tiers(), ["puissant", "équilibré"])
+        self.assertFalse(hasattr(self.adapter, "effective_tiers"))
 
     def test_drain_warnings_returns_and_clears(self):
         self.adapter.warn("a")

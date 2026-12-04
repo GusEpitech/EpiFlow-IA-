@@ -13,7 +13,6 @@ CODEX_SKILLS_DIR = ".agents/skills"
 
 # Confirme le 2026-12-03 d'apres https://developers.openai.com/codex/models (redirige vers
 # https://learn.chatgpt.com/docs/models) et l'exemple de https://developers.openai.com/codex/subagents.
-# Deux paliers peuvent partager un modele (fusionnes par effective_tiers()).
 # gpt-6-luna (agents rapides, cibles) et gpt-6.2-sol (agents equilibres du quotidien) sont
 # confirmes par la documentation officielle. model_reasoning_effort (low, medium, high, xhigh,
 # max, ultra) n'est pas emis par defaut.

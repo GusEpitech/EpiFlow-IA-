@@ -21,10 +21,10 @@ Dans le fichier de contexte, EpiFlow n'écrit que la section entre `<!-- epiflow
 Codex et Antigravity lisent tous deux `.agents/skills/` et `AGENTS.md`. Quand vous configurez les deux fournisseurs :
 
 - si le contenu à écrire pour un chemin est **identique**, le fichier est écrit une seule fois (pas de conflit, pas d'avertissement) ;
-- si le contenu **diffère** (par exemple un workflow qui liste 3 implémenteurs pour Codex et 2 pour Antigravity), l'export est **annulé avant toute écriture**, avec une erreur qui nomme le chemin et les deux fournisseurs. La section gérée de `AGENTS.md` n'a qu'une paire de marqueurs : elle ne peut pas contenir deux versions, la même règle s'applique donc ;
+- si le contenu **diffère** (cas qui ne se produit pas avec le catalogue actuel, puisque les deux fournisseurs exportent les mêmes trois implémenteurs ; il faudrait par exemple un élément du catalogue avec un bloc de surcharge propre à un fournisseur), l'export est **annulé avant toute écriture**, avec une erreur qui nomme le chemin et les deux fournisseurs. La section gérée de `AGENTS.md` n'a qu'une paire de marqueurs : elle ne peut pas contenir deux versions, la même règle s'applique donc ;
 - le nettoyage ne supprime jamais un fichier qu'un fournisseur configuré veut encore, et ne supprime que les fichiers portant l'en-tête EpiFlow.
 
-En pratique, avec le catalogue complet (niveau avancé), les deux fournisseurs produisent des workflows différents : choisissez l'un ou l'autre pour un même projet.
+En pratique, avec le catalogue complet (niveau avancé), Codex et Antigravity produisent exactement le même contenu pour ces chemins : vous pouvez configurer les deux fournisseurs (et Claude Code) ensemble.
 
 ## Abandonner un fournisseur
 
@@ -43,9 +43,9 @@ Les agents du catalogue demandent un **palier** et non un modèle précis : `rap
 Utilisés ainsi :
 
 - `lecteur-ticket` et `lecteur-code` : palier `rapide` (lecture seule, économique).
-- `implementeur` : un agent par palier **réellement distinct** (`epiflow-implementeur-rapide`, `-equilibre`, `-puissant`), pour que le workflow choisisse selon la difficulté de la tâche.
+- `implementeur` : toujours **trois agents**, un par palier, sur tous les fournisseurs (`epiflow-implementeur-rapide`, `-equilibre`, `-puissant`), pour que le workflow choisisse selon la difficulté de la tâche.
 
-**Cas d'Antigravity.** Le champ `model` d'un sous-agent accepte les alias `inherit` (défaut), `flash` et `pro`. Les paliers `rapide` et `équilibré` pointent donc vers `flash` et sont fusionnés : Antigravity reçoit **2 implémenteurs** (équilibré et puissant) au lieu de 3. Nous utilisons des alias plutôt que des identifiants précis, car le modèle disponible dépend du compte : Hydrogen est le modèle par défaut des comptes Free et Plus, Neon et Carbon exigent un abonnement payant Pro ou plus (documentation officielle). Un identifiant épinglé pourrait ne pas exister chez vous.
+**Cas d'Antigravity.** Le champ `model` d'un sous-agent accepte les alias `inherit` (défaut), `flash` et `pro`. Les paliers `rapide` et `équilibré` pointent donc tous deux vers `flash` : Antigravity reçoit quand même **3 implémenteurs**, dont deux (rapide et équilibré) utilisent le même alias. Deux fichiers d'agent avec le même modèle ne posent aucun problème, et le workflow et `AGENTS.md` restent identiques à ceux de Codex. Nous utilisons des alias plutôt que des identifiants précis, car le modèle disponible dépend du compte : Hydrogen est le modèle par défaut des comptes Free et Plus, Neon et Carbon exigent un abonnement payant Pro ou plus (documentation officielle). Un identifiant épinglé pourrait ne pas exister chez vous.
 
 ## Le repli séquentiel
 

@@ -13,7 +13,7 @@ from adapters.base import Adapter, Output, markdown_document, register
 # Le champ `model` documente accepte `inherit` (defaut), `flash` et `pro`. Ces alias evitent
 # d'epingler un identifiant que l'etudiant n'aurait pas (Hydrogen est le modele par defaut des
 # comptes Free/Plus ; Neon et Carbon exigent un abonnement Pro ou plus). rapide et équilibré
-# partagent donc le meme alias et sont fusionnes par effective_tiers().
+# partagent donc le meme alias (deux agents distincts, meme modele : pas de fusion).
 TIER_MODELS = {
     "rapide": "flash",
     "équilibré": "flash",

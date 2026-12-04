@@ -30,7 +30,7 @@ READERS = {"lecteur-ticket", "lecteur-code"}
 IMPLEMENTERS = {
     "claude": {"implementeur-rapide", "implementeur-equilibre", "implementeur-puissant"},
     "codex": {"implementeur-rapide", "implementeur-equilibre", "implementeur-puissant"},
-    "gemini": {"implementeur-equilibre", "implementeur-puissant"},
+    "gemini": {"implementeur-rapide", "implementeur-equilibre", "implementeur-puissant"},
 }
 LEVELS = {"débutant": (BEGINNER, False), "intermédiaire": (INTERMEDIATE, False), "avancé": (ADVANCED_SKILLS, True)}
 
@@ -121,7 +121,7 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual((Path(d) / "CLAUDE.md").read_bytes().decode("utf-8"), before)
 
     def test_e2e_second_run_idempotent(self):
-        code, out = run_epiflow(self.proj, *export_args("avancé", "claude", "gemini"))
+        code, out = run_epiflow(self.proj, *export_args("avancé", "claude", "gemini", "codex"))
         self.assertEqual(code, 0, out)
         first = tree_hash(self.proj)
         code, out = run_epiflow(self.proj, "--export-only")
@@ -211,16 +211,10 @@ class EndToEnd(unittest.TestCase):
 
     def test_e2e_generated_files_are_well_formed(self):
         checked = 0
-        rels = []
-        # codex et gemini (Antigravity) partagent .agents/skills : exportes dans deux projets
-        for providers, sub in ((("claude", "gemini"), "a"), (("codex",), "b")):
-            proj = self.proj / sub
-            proj.mkdir()
-            code, out = run_epiflow(proj, *export_args("avancé", *providers))
-            self.assertEqual(code, 0, out)
-            rels += [(proj, r) for r in files_of(proj) if r != "epiflow.yml"]
-        for proj, rel in rels:
-            p = proj / rel
+        code, out = run_epiflow(self.proj, *export_args("avancé", "claude", "gemini", "codex"))
+        self.assertEqual(code, 0, out)
+        for rel in files_of(self.proj):
+            p = self.proj / rel
             if rel.endswith("/SKILL.md"):
                 expected_name = p.parent.name
             elif rel.endswith(".md") and "/agents/" in rel:
@@ -240,15 +234,15 @@ class EndToEnd(unittest.TestCase):
             self.assertIn("name: %s" % expected_name, lines[1:end], rel)
             self.assertTrue(any(l.startswith("description:") for l in lines[1:end]), rel)
             checked += 1
-        # 3 fournisseurs : 7 skills chacun + (5 + 4 + 5) agents
-        self.assertEqual(checked, 3 * 7 + 5 + 4 + 5)
+        # 7 skills Claude + 7 skills partages codex/Antigravity (.agents/skills, ecrits une fois)
+        # + 5 agents par fournisseur
+        self.assertEqual(checked, 2 * 7 + 3 * 5)
 
-    def test_e2e_codex_and_gemini_together_abort_cleanly(self):
-        """Les workflows listent des implementeurs differents : chemin partage au contenu different."""
+    def test_e2e_codex_and_gemini_share_identical_skill_and_context(self):
         code, out = run_epiflow(self.proj, *export_args("avancé", "codex", "gemini"))
-        self.assertEqual(code, 2, out)
-        self.assertIn(".agents/skills/", out)
-        self.assertEqual([p for p in files_of(self.proj) if p != "epiflow.yml"], [])
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.proj / ".agents/skills/epiflow-workflow-orchestration/SKILL.md").is_file())
+        self.assertEqual((self.proj / "AGENTS.md").read_text(encoding="utf-8").count("EpiFlow learning rules"), 1)
 
     def test_e2e_no_third_party_imports(self):
         own = {"core", "adapters", "epiflow", "tests"}

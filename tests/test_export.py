@@ -13,7 +13,7 @@ from dataclasses import replace
 import adapters  # noqa: F401  (enregistre les adaptateurs)
 from adapters.base import ADAPTERS
 from core import export
-from core.catalog import load_catalog
+from core.catalog import TIERS, load_catalog
 from core.export import ExportError, ExportReport, run
 from core.managed import END, START
 
@@ -251,6 +251,13 @@ class SharedPathTest(ExportTestCase):
             return [replace(o, content=o.content.replace(old, new)) if o.path.endswith(rel_suffix) else o
                     for o in outs]
         return mock.patch.object(ADAPTERS[name], "convert", side_effect=convert)
+
+    def test_real_catalog_three_providers_export_together(self):
+        rep = run(self.project, cfg("avancé", ["claude", "gemini", "codex"]), REAL_CATALOG)
+        self.assertEqual(rep.written.count(".agents/skills/epiflow-workflow-orchestration/SKILL.md"), 1)
+        self.assertEqual(rep.written.count("AGENTS.md"), 1)
+        rep2 = run(self.project, cfg("avancé", ["claude", "gemini", "codex"]), REAL_CATALOG)
+        self.assertEqual(rep2.written, [])
 
     def test_identical_shared_files_written_once(self):
         rep = self.run_export(cfg(providers=["codex", "gemini"]))
@@ -532,7 +539,7 @@ class OrchestrationExportTest(ExportTestCase):
             with self.subTest(provider=provider):
                 _, names = self.export_real(provider)
                 got = sorted(n for n in names if n.startswith("epiflow-implementeur"))
-                want = sorted("epiflow-implementeur-" + IMPLEMENTER_SLUGS[t] for t in adapter.effective_tiers())
+                want = sorted("epiflow-implementeur-" + IMPLEMENTER_SLUGS[t] for t in TIERS)
                 self.assertEqual(got, want)
                 self.assertNotIn("epiflow-implementeur", names)
                 for n in got:
@@ -543,9 +550,10 @@ class OrchestrationExportTest(ExportTestCase):
                           "epiflow-implementeur-rapide"])
         _, names = self.export_real("gemini")
         self.assertEqual(sorted(n for n in names if n.startswith("epiflow-implementeur")),
-                         ["epiflow-implementeur-equilibre", "epiflow-implementeur-puissant"])
+                         ["epiflow-implementeur-equilibre", "epiflow-implementeur-puissant",
+                          "epiflow-implementeur-rapide"])
 
-    def test_implementers_have_distinct_models_or_merge(self):
+    def test_implementers_map_each_tier_to_its_model(self):
         for provider, adapter in ADAPTERS.items():
             with self.subTest(provider=provider):
                 _, names = self.export_real(provider)
@@ -553,9 +561,8 @@ class OrchestrationExportTest(ExportTestCase):
                 for n, (_, rel) in names.items():
                     if n.startswith("epiflow-implementeur-"):
                         models[n] = model_of(self.read(rel))
-                self.assertEqual(len(set(models.values())), len(models))
-                self.assertEqual(len(models), len(set(adapter.tier_models.values())))
-                for tier in adapter.effective_tiers():
+                self.assertEqual(len(models), 3)
+                for tier in TIERS:
                     n = "epiflow-implementeur-" + IMPLEMENTER_SLUGS[tier]
                     self.assertEqual(models[n], adapter.tier_models[tier])
 
@@ -639,13 +646,14 @@ class OrchestrationExportTest(ExportTestCase):
         out = export.expand_items(ADAPTERS["gemini"], [reader, impl])
         self.assertEqual([(i.name, i.tier) for i in out],
                          [("lecteur-code", "rapide"),
+                          ("implementeur-rapide", "rapide"),
                           ("implementeur-equilibre", "équilibré"),
                           ("implementeur-puissant", "puissant")])
         for derived in out[1:]:
             self.assertFalse(derived.expand_tiers)
             self.assertEqual(derived.body, impl.body)
             self.assertNotEqual(derived.description, impl.description)
-        self.assertNotEqual(out[1].description, out[2].description)
+        self.assertEqual(len({d.description for d in out[1:]}), 3)
         # l'element du catalogue n'est pas modifie
         self.assertEqual(impl.name, "implementeur")
         self.assertIsNone(impl.tier)

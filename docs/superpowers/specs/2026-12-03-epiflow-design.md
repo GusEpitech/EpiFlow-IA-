@@ -131,6 +131,7 @@ Précisions ajoutées après relecture (mes choix) :
 - **Workflow d'orchestration :** il devient un skill qui nomme les sous-agents, plus les agents générés (lecteurs, trois implémenteurs). Les sous-agents existent bien chez Gemini et Codex ; le repli séquentiel est choisi par provider dans l'adaptateur, pas détecté.
 - **Accès aux tickets :** l'onboarding affiche les instructions de connexion (MCP Jira ou Trello, `gh auth login`) et vérifie que `gh` est installé et connecté. Il n'écrit ni configuration MCP ni identifiants.
 - **Noms de modèles par palier :** à relever dans la doc de chaque provider au moment de l'implémentation ; si un provider n'a pas trois paliers distincts, les implémenteurs fusionnent.
+  - *Note du 2026-12-04 : cette phrase est remplacée. Tous les fournisseurs exportent toujours les trois implémenteurs (rapide, équilibré, puissant), sans fusion ; sur Antigravity, deux d'entre eux pointent vers le même alias `flash`. Raison : Codex et Antigravity partagent `.agents/skills` et `AGENTS.md`, dont le contenu doit être identique.*
 - **Onboarding :** interactif par défaut, avec des options en ligne de commande pour le relancer sans questions ; ajouter ou retirer des éléments passe par `include` / `exclude` dans `epiflow.yml`.
 
 ## 11. Laissé au constructeur

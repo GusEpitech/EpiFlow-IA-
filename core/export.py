@@ -110,7 +110,7 @@ def _check_config(config):
 def expand_items(adapter, items):
     """Elements effectivement exportes pour un adaptateur (copies, le catalogue n'est pas
     modifie). Sans sous-agents (repli sequentiel), aucun agent n'est produit. Un agent
-    expand_tiers devient un agent <nom>-<palier sans accent> par palier effectif, du
+    expand_tiers devient un agent <nom>-<palier sans accent> par palier, du
     moins au plus puissant, chacun avec son palier (donc son modele)."""
     out = []
     for it in items:
@@ -119,7 +119,7 @@ def expand_items(adapter, items):
         if not it.expand_tiers:
             out.append(it)
             continue
-        for tier in sorted(adapter.effective_tiers(), key=TIERS.index):
+        for tier in TIERS:
             out.append(replace(
                 it, name="%s-%s" % (it.name, TIER_SLUGS[tier]), tier=tier, expand_tiers=False,
                 description="%s Tier %s: %s." % (it.description, tier, TIER_HINTS[tier])))
@@ -139,7 +139,7 @@ def _collect_outputs(adapters, items, catalog, config, report):
             implementer_tiers = []
             if adapter.supports_subagents and any(it.kind == "agent" and it.name == IMPLEMENTER
                                                   and it.expand_tiers for it in items):
-                implementer_tiers = adapter.effective_tiers()
+                implementer_tiers = list(TIERS)
             # agents du catalogue (noms avant declinaison) reellement produits ; vide en sequentiel
             installed_agents = set()
             if adapter.supports_subagents:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import adapters  # noqa: F401  (enregistre les adaptateurs)
 from adapters.base import ADAPTERS
-from core.catalog import LEVELS, load_catalog, select_items
+from core.catalog import LEVELS, TIERS, load_catalog, select_items
 from core.templating import render
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,7 +75,7 @@ class CatalogContentTests(unittest.TestCase):
                     with self.subTest(provider=provider, item=it.name, guidage=g, autonomie=a, ticket=t,
                                       subagents=sub):
                         body = render(it, provider, settings, self.cat.settings, supports_subagents=sub,
-                                      implementer_tiers=adapter.effective_tiers() if sub else [],
+                                      implementer_tiers=list(TIERS) if sub else [],
                                       installed_agents=self.agent_names() if sub else set())
                         self.assertNotIn("{{", body)
                         self.assertNotIn("epiflow:", body)
@@ -150,7 +150,7 @@ class AdvancedContentTests(unittest.TestCase):
             agents = {n for (kind, n) in self.cat.items if kind == "agent"}
         if not subagents:
             agents = set()
-        tiers = ADAPTERS[provider].effective_tiers() if "implementeur" in agents else []
+        tiers = list(TIERS) if "implementeur" in agents else []
         return render(it, provider, settings, self.cat.settings, supports_subagents=subagents,
                       implementer_tiers=tiers, installed_agents=agents)
 
@@ -239,11 +239,11 @@ class AdvancedContentTests(unittest.TestCase):
                  low.index("## step 3"), body.index("epiflow-implementeur-"), body.rindex("epiflow-pr-github")]
         self.assertEqual(order, sorted(order))
 
-    def test_workflow_lists_only_effective_implementers(self):
-        body = self.render_item(self.workflow(), provider="gemini")
-        self.assertNotIn("epiflow-implementeur-rapide", body)
-        self.assertIn("epiflow-implementeur-equilibre", body)
-        self.assertIn("epiflow-implementeur-puissant", body)
+    def test_workflow_lists_three_implementers_on_every_provider(self):
+        for provider in ADAPTERS:
+            body = self.render_item(self.workflow(), provider=provider)
+            for slug in ("rapide", "equilibre", "puissant"):
+                self.assertIn("epiflow-implementeur-" + slug, body, provider)
 
     def test_workflow_sequential_has_no_agent_references(self):
         body = self.render_item(self.workflow(), subagents=False)

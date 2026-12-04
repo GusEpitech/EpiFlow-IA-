@@ -12,7 +12,7 @@ Vous découvrez l'IA. Réglages par défaut : guidage `explique`, autonomie `sug
 
 Éléments installés : `compagnon`, `pedagogue`, `slides`, `journal`.
 
-> Les agents demandent un palier de modèle (`rapide`, `équilibré`, `puissant`) traduit par chaque outil : voir [providers.md](providers.md).
+> Les agents demandent un palier de modèle (`rapide`, `équilibré`, `puissant`) traduit par chaque outil : voir [providers.md](providers.md). L'agent `implementeur` donne toujours trois agents (rapide, équilibré, puissant), même si deux paliers partagent le même modèle (Antigravity : `rapide` et `équilibré` pointent vers le même alias `flash`).
 
 ### Intermédiaire
 

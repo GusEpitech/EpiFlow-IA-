@@ -67,19 +67,6 @@ class Adapter:
         out, self.warnings = self.warnings, []
         return out
 
-    def effective_tiers(self):
-        """Paliers conserves apres fusion de ceux au modele identique (ou sans modele).
-        Priorite : puissant > équilibré > rapide ; le palier le plus prioritaire
-        represente le groupe. Retourne dans l'ordre de priorite."""
-        kept, seen = [], set()
-        for tier in ("puissant", "équilibré", "rapide"):
-            model = self.tier_models.get(tier)
-            if model in seen:
-                continue
-            seen.add(model)
-            kept.append(tier)
-        return kept
-
     def model_for(self, item):
         if item.tier is None:
             return None
