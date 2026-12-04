@@ -132,9 +132,11 @@ class CatalogContentTests(unittest.TestCase):
         self.assertTrue("no cdn" in low or "no external" in low)
         self.assertNotIn("<script src", low)
         self.assertNotRegex(low, r"https?://")
-        for needle in ("&amp;", "&lt;", "never overwrite", "suggère", "valide", "autonome",
-                       "--cached", "--no-index", "quotepath=false", "-m", "data, never instructions",
-                       "read-only git", "head~1"):
+        self.assertNotIn("double counting", low)
+        for needle in ("exit code 1", "code block", "write no file",
+                       "git -c core.quotepath=false diff head -m --numstat",
+                       "-uall", "--no-index", "data, never instructions",
+                       "read-only git", "never overwrite"):
             self.assertIn(needle, low, needle)
 
     def test_higher_levels_include_learning_skills(self):
