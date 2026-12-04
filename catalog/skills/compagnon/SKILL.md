@@ -50,7 +50,9 @@ Route to a more specialised skill when it fits better. Use only the skills that 
 - `epiflow-slides`: prepare the slides for the mid-term or the final defense.
 - `epiflow-workflow-orchestration`: handle a whole ticket in the advanced workflow (read the ticket and the code, plan with the user, implement, validate, open the PR); usually installed at the avancé level.
 - `epiflow-pr-github`: open a pull request on GitHub with `gh` once the work is finished and validated; usually installed at the avancé level.
-<!-- epiflow:subagents -->- The agents `epiflow-lecteur-ticket`, `epiflow-lecteur-code` and the `epiflow-implementeur-…` agents are sub-agents driven by `epiflow-workflow-orchestration`: do not call them yourself, send the student to the workflow instead.
-<!-- /epiflow:subagents -->- `epiflow-compagnon` (this skill): general questions and orientation.
+<!-- epiflow:if-lecteur-ticket -->- The agent `epiflow-lecteur-ticket` is a sub-agent driven by `epiflow-workflow-orchestration`: do not call it yourself, send the student to the workflow instead.
+<!-- /epiflow:if-lecteur-ticket --><!-- epiflow:if-lecteur-code -->- The agent `epiflow-lecteur-code` is a sub-agent driven by `epiflow-workflow-orchestration`: do not call it yourself, send the student to the workflow instead.
+<!-- /epiflow:if-lecteur-code --><!-- epiflow:if-implementeur -->- The `epiflow-implementeur-…` agents are sub-agents driven by `epiflow-workflow-orchestration`: do not call them yourself, send the student to the workflow instead.
+<!-- /epiflow:if-implementeur -->- `epiflow-compagnon` (this skill): general questions and orientation.
 
 When you route, say why in one sentence and tell the student how to call the skill by name, for example: « Pour creuser ce point, demande au skill `epiflow-pedagogue` de t'expliquer les pointeurs. » If your environment lets you load a skill yourself, you may apply it directly instead.

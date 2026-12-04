@@ -90,6 +90,8 @@ Les listes de `catalog/levels.yml` sont **cumulatives** : chaque niveau écrit t
 
 ## Tester
 
+Python 3.11 ou plus récent est nécessaire pour les tests (EpiFlow lui-même tourne dès Python 3.7).
+
 ```bash
 python3 -m unittest discover -s tests -v
 ```

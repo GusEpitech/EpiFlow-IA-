@@ -4,7 +4,7 @@ Ce guide explique comment installer EpiFlow dans votre projet, ce que fait chaqu
 
 ## Prérequis
 
-- Python 3 (rien d'autre à installer).
+- Python 3.7 ou plus récent pour lancer EpiFlow (rien d'autre à installer). Les tests du dépôt demandent Python 3.11 ou plus récent.
 - Un projet existant (un dossier) et l'un des outils : Claude Code, Gemini CLI ou Codex.
 
 ## Première utilisation (mode interactif)

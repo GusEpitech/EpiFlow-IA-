@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """EpiFlow : onboarding et export du catalogue vers le projet d'un etudiant."""
 
-import argparse
-import shutil
-import subprocess
 import sys
-from pathlib import Path
 
-from adapters import ADAPTERS
-from core import config, export
-from core.catalog import LEVELS, CatalogError, load_catalog
-from core.managed import ManagedSectionError
-from core.templating import SettingsError
-from core.yamlmini import YamlError
+if sys.version_info < (3, 7):
+    sys.exit("EpiFlow demande Python 3.7 ou plus récent (version détectée : %d.%d). "
+             "Installez une version plus récente de Python." % sys.version_info[:2])
+
+import argparse  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from adapters import ADAPTERS  # noqa: E402
+from core import config, export  # noqa: E402
+from core.catalog import LEVELS, CatalogError, load_catalog  # noqa: E402
+from core.managed import ManagedSectionError  # noqa: E402
+from core.templating import SettingsError  # noqa: E402
+from core.yamlmini import YamlError  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent
 CONFIG_NAME = "epiflow.yml"
@@ -32,13 +37,21 @@ class _Usage(Exception):
     pass
 
 
+class _FrenchFormatter(argparse.HelpFormatter):
+    def add_usage(self, usage, actions, groups, prefix=None):
+        super().add_usage(usage, actions, groups, prefix or "utilisation : ")
+
+
 class _ArgParser(argparse.ArgumentParser):
     def error(self, message):
         raise _Usage(message)
 
 
 def _parser():
-    p = _ArgParser(prog="epiflow.py", description="EpiFlow : exporte vos skills et agents IA dans votre projet.")
+    p = _ArgParser(prog="epiflow.py", add_help=False, formatter_class=_FrenchFormatter,
+                   description="EpiFlow : exporte vos skills et agents IA dans votre projet.")
+    p._optionals.title = "options"
+    p.add_argument("-h", "--help", action="help", help="affiche cette aide")
     p.add_argument("--project", default=".", help="dossier du projet (défaut : dossier courant)")
     p.add_argument("--niveau", help="niveau : " + " | ".join(LEVELS))
     p.add_argument("--provider", action="append", help="fournisseur (répétable)")
@@ -140,6 +153,9 @@ def main(argv=None, input_fn=input, out=sys.stdout, catalog_root=None):
     try:
         if not project.is_dir():
             raise config.ConfigError("le dossier projet '%s' n'existe pas" % project)
+        if project.resolve() == REPO_ROOT:
+            raise config.ConfigError("'%s' est le clone d'EpiFlow lui-même : indiquez le dossier de votre "
+                                     "projet avec --project" % project)
         catalog = load_catalog(root)
         cfg_path = project / CONFIG_NAME
         if args.export_only:
@@ -155,7 +171,10 @@ def main(argv=None, input_fn=input, out=sys.stdout, catalog_root=None):
         config.validate(cfg, catalog)
         rep = export.run(project, cfg, root, dry_run=args.dry_run)
         if not args.export_only and not args.dry_run:
-            config.write(cfg_path, cfg)
+            try:
+                config.write(cfg_path, cfg)
+            except OSError as e:
+                raise config.ConfigError("%s : écriture impossible (%s)" % (cfg_path, e))
     except (config.ConfigError, export.ExportError, ManagedSectionError, CatalogError, SettingsError, YamlError) as e:
         print("Erreur : %s" % e, file=out)
         return 2

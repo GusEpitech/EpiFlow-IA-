@@ -165,6 +165,15 @@ class EndToEnd(unittest.TestCase):
                 self.assertIn(FAIT_TEXT, text)
                 self.assertNotIn(EXPLIQUE_TEXT, text)
 
+    def test_e2e_compagnon_names_only_installed_agents(self):
+        for level, advanced in (("débutant", False), ("avancé", True)):
+            with self.subTest(level=level), tempfile.TemporaryDirectory() as d:
+                code, out = run_epiflow(d, *export_args(level, "claude"))
+                self.assertEqual(code, 0, out)
+                text = (Path(d) / ".claude/skills/epiflow-compagnon/SKILL.md").read_text(encoding="utf-8")
+                self.assertEqual("epiflow-lecteur-ticket" in text, advanced)
+                self.assertEqual("epiflow-implementeur" in text, advanced)
+
     def test_e2e_lowering_level_prunes_and_keeps_user_files(self):
         code, out = run_epiflow(self.proj, *export_args("avancé", "claude"))
         self.assertEqual(code, 0, out)

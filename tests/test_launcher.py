@@ -183,6 +183,37 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("clone", out.getvalue())
         self.assertFalse((REPO_ROOT / "epiflow.yml").exists())
 
+    def test_interactive_in_clone_refused_before_any_question(self):
+        out = io.StringIO()
+        code = epiflow.main(["--project", str(REPO_ROOT)], input_fn=no_input, out=out, catalog_root=CATALOG)
+        self.assertEqual(code, 2)
+        self.assertIn("clone", out.getvalue())
+        self.assertFalse((REPO_ROOT / "epiflow.yml").exists())
+
+    def test_config_write_oserror_is_clean_error(self):
+        (self.proj / "epiflow.yml").mkdir()
+        code, out = self.run_main(["--non-interactive", "--niveau", "débutant", "--provider", "claude"])
+        self.assertEqual(code, 2)
+        self.assertIn("epiflow.yml", out)
+        self.assertNotIn("Traceback", out)
+
+    def test_help_is_french(self):
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            code = epiflow.main(["--help"], out=out, catalog_root=CATALOG)
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("utilisation", text)
+        self.assertIn("affiche cette aide", text)
+        self.assertNotIn("usage:", text)
+        self.assertNotIn("show this help", text)
+
+    def test_version_guard_precedes_imports(self):
+        src = (REPO_ROOT / "epiflow.py").read_text(encoding="utf-8")
+        guard = src.index("sys.version_info")
+        self.assertLess(guard, src.index("import argparse"))
+        self.assertIn("3.7", src)
+
     def test_tickets_none_prints_paste_hint(self):
         code, out = self.run_main(["--non-interactive", "--niveau", "débutant", "--provider", "claude", "--tickets", "aucune"])
         self.assertEqual(code, 0)
