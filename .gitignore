@@ -1,1 +1,23 @@
+# Python
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Fichiers temporaires de l'export (écriture atomique interrompue)
+.epiflow-tmp-*
+
+# Espace de travail local des agents (ledgers, rapports, revues)
+.superpowers/
+
+# Configuration locale de l'IA utilisée pour développer ce dépôt
+.claude/
+
+# Éditeurs et systèmes
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
