@@ -1,6 +1,6 @@
 # Ajouter un élément au catalogue
 
-Un « élément » est un **skill**, un **agent** ou un **workflow**. Vous les écrivez une seule fois, en markdown, et EpiFlow les convertit pour Claude Code, Gemini CLI et Codex.
+Un « élément » est un **skill**, un **agent** ou un **workflow**. Vous les écrivez une seule fois, en markdown, et EpiFlow les convertit pour Claude Code, Antigravity (`agy`) et Codex.
 
 ## Où les ranger
 
@@ -60,7 +60,7 @@ Des balises de commentaire HTML gardent ou retirent un morceau de texte :
 
 ```markdown
 <!-- epiflow:claude -->Texte seulement pour Claude Code.<!-- /epiflow:claude -->
-<!-- epiflow:gemini -->Texte seulement pour Gemini CLI.<!-- /epiflow:gemini -->
+<!-- epiflow:gemini -->Texte seulement pour Antigravity (fournisseur `gemini`).<!-- /epiflow:gemini -->
 <!-- epiflow:codex -->Texte seulement pour Codex.<!-- /epiflow:codex -->
 
 <!-- epiflow:subagents -->Gardé si le fournisseur sait déléguer à des sous-agents.<!-- /epiflow:subagents -->

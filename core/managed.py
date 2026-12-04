@@ -1,5 +1,5 @@
 """Fichiers geres par EpiFlow : section delimitee dans les fichiers de contexte
-(CLAUDE.md, GEMINI.md, AGENTS.md) et detection de l'en-tete des fichiers generes.
+(CLAUDE.md, AGENTS.md) et detection de l'en-tete des fichiers generes.
 
 Neutre vis-a-vis des fournisseurs : ne manipule que du texte.
 """

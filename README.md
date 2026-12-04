@@ -9,10 +9,10 @@ Pour tous les étudiants d'Epitech, quel que soit leur niveau avec l'IA et le co
 ## Les trois fournisseurs
 
 - **Claude Code** (fichier de contexte `CLAUDE.md`)
-- **Gemini CLI** (fichier de contexte `GEMINI.md`)
+- **Antigravity CLI** (`agy`, fournisseur `gemini`, fichier de contexte `AGENTS.md`) : il remplace Gemini CLI depuis le 18 juin 2026
 - **Codex** (fichier de contexte `AGENTS.md`)
 
-Vous pouvez en choisir un seul ou plusieurs. Détails dans [docs/providers.md](docs/providers.md).
+Vous pouvez en choisir un seul ou plusieurs (attention : Codex et Antigravity partagent `.agents/skills` et `AGENTS.md`, voir [docs/providers.md](docs/providers.md)). Détails dans [docs/providers.md](docs/providers.md).
 
 ## Démarrage rapide
 
@@ -21,7 +21,7 @@ git clone https://github.com/GusEpitech/EpiFlow-IA-.git EpiFlow-IA-
 cd EpiFlow-IA-
 python3 epiflow.py --project /chemin/vers/mon-projet
 # répondez aux questions : niveau, fournisseur(s), source de tickets
-# ouvrez ensuite votre projet avec Claude Code, Gemini CLI ou Codex
+# ouvrez ensuite votre projet avec Claude Code, Antigravity (`agy`) ou Codex
 ```
 
 Rien à installer : Python 3 suffit (aucune bibliothèque externe). Le guide complet est dans [docs/demarrage.md](docs/demarrage.md).
@@ -58,7 +58,7 @@ Voir [docs/demarrage.md](docs/demarrage.md) pour le détail.
 
 ## Sécurité pour votre projet
 
-EpiFlow n'écrase jamais vos fichiers : il ne touche qu'aux fichiers préfixés `epiflow-` et à une section délimitée de `CLAUDE.md`, `GEMINI.md` ou `AGENTS.md`. Il refuse aussi de s'exporter dans son propre dossier.
+EpiFlow n'écrase jamais vos fichiers : il ne touche qu'aux fichiers préfixés `epiflow-` et à une section délimitée de `CLAUDE.md` ou `AGENTS.md`. Il refuse aussi de s'exporter dans son propre dossier.
 
 ## Ce qui n'est pas dans la v1
 

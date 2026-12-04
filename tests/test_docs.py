@@ -86,6 +86,29 @@ class DocsTest(unittest.TestCase):
         self.assertIn("TODO(verify)", read("docs/providers.md"))
 
 
+class AntigravityDocsTest(unittest.TestCase):
+    def test_antigravity_replaces_gemini_cli(self):
+        providers = read("docs/providers.md")
+        self.assertIn("Antigravity", providers)
+        self.assertIn("remplace", providers)
+        self.assertIn("2026", providers)
+        self.assertIn(".agents/agents/epiflow-<nom>.md", providers)
+        self.assertIn("`flash`", providers)
+        self.assertIn("`pro`", providers)
+        self.assertIn("Hydrogen", providers)
+        self.assertIn("chemins partagés", providers)
+        verif = read("docs/provider-verification.md")
+        for text in ("agy models", "gemini-4", "gpt-6.2-astra"):
+            self.assertIn(text, verif)
+
+    def test_no_stale_gemini_cli_paths(self):
+        for rel in DOCS:
+            text = read(rel)
+            self.assertNotIn("gemini-3", text, rel)
+            if rel != "docs/demarrage.md":  # la migration y cite les anciens chemins
+                self.assertNotIn(".gemini/", text, rel)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -12,6 +12,8 @@ Vous découvrez l'IA. Réglages par défaut : guidage `explique`, autonomie `sug
 
 Éléments installés : `compagnon`, `pedagogue`, `slides`, `journal`.
 
+> Les agents demandent un palier de modèle (`rapide`, `équilibré`, `puissant`) traduit par chaque outil : voir [providers.md](providers.md).
+
 ### Intermédiaire
 
 Vous savez travailler avec l'IA et voulez être guidé pour implémenter. Réglages par défaut : guidage `guide`, autonomie `valide`.

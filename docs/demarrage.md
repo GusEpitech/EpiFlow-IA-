@@ -5,7 +5,7 @@ Ce guide explique comment installer EpiFlow dans votre projet, ce que fait chaqu
 ## Prérequis
 
 - Python 3.7 ou plus récent pour lancer EpiFlow (rien d'autre à installer). Les tests du dépôt demandent Python 3.11 ou plus récent.
-- Un projet existant (un dossier) et l'un des outils : Claude Code, Gemini CLI ou Codex.
+- Un projet existant (un dossier) et l'un des outils : Claude Code, Antigravity (`agy`) ou Codex.
 
 ## Première utilisation (mode interactif)
 
@@ -15,7 +15,7 @@ Depuis le clone d'EpiFlow-IA-, indiquez le dossier de **votre projet** :
 python3 epiflow.py --project ~/mon-projet
 ```
 
-Le script pose trois questions : votre **niveau** (débutant, intermédiaire ou avancé), vos **fournisseurs** (claude, gemini, codex, séparés par des virgules) et votre **source de tickets** (jira, github, trello ou aucune). Il écrit ensuite `epiflow.yml` dans votre projet et exporte les fichiers.
+Le script pose trois questions : votre **niveau** (débutant, intermédiaire ou avancé), vos **fournisseurs** (claude, gemini pour Antigravity, codex, séparés par des virgules) et votre **source de tickets** (jira, github, trello ou aucune). Il écrit ensuite `epiflow.yml` dans votre projet et exporte les fichiers.
 
 **Attention : relancer l'onboarding (avec ou sans options) recrée `epiflow.yml` à partir de vos réponses et des options données.** Les réglages modifiés à la main, en particulier `include` et `exclude`, sont perdus, et le guidage, l'autonomie et la source de tickets repartent des valeurs du niveau si vous ne les redonnez pas. Pour garder vos modifications, éditez le fichier puis utilisez `--export-only` (voir plus bas), ou repassez vos `--include` / `--exclude`.
 
@@ -27,7 +27,7 @@ Sans `--project`, le dossier courant est utilisé. Si vous lancez la commande de
 |---|---|
 | `--project` | Dossier de votre projet (défaut : dossier courant). |
 | `--niveau` | `débutant`, `intermédiaire` ou `avancé`. |
-| `--provider` | Fournisseur : `claude`, `gemini` ou `codex`. À répéter pour en avoir plusieurs. |
+| `--provider` | Fournisseur : `claude`, `gemini` (Antigravity `agy`) ou `codex`. À répéter pour en avoir plusieurs. |
 | `--tickets` | Source de tickets : `jira`, `github`, `trello` ou `aucune`. |
 | `--guidage` | `explique`, `guide` ou `fait` (remplace la valeur du niveau). |
 | `--autonomie` | `suggère`, `valide` ou `autonome` (remplace la valeur du niveau). |
@@ -88,15 +88,19 @@ python3 epiflow.py --project ~/mon-projet --export-only
 
 Vos réglages (`epiflow.yml`) sont conservés. Les fichiers `epiflow-` obsolètes (par exemple après un changement de niveau ou un `exclude`) sont supprimés, y compris ceux d'un fournisseur que vous avez abandonné (seuls les fichiers portant l'en-tête EpiFlow sont supprimés : vos propres fichiers ne sont jamais touchés).
 
+### Passer de Gemini CLI à Antigravity
+
+Antigravity CLI (`agy`) remplace Gemini CLI depuis le 18 juin 2026. Le fournisseur s'appelle toujours `gemini` dans `epiflow.yml`, mais les fichiers sont maintenant écrits dans `.agents/` (et plus `.gemini/`) et la section est dans `AGENTS.md`. Si vous aviez exporté avec une ancienne version d'EpiFlow, supprimez à la main les dossiers `.gemini/skills/epiflow-*`, `.gemini/agents/epiflow-*` et la section de `GEMINI.md` : EpiFlow ne les nettoie plus.
+
 ### Arrêter d'utiliser un fournisseur
 
-Si vous retirez un fournisseur (par exemple vous relancez avec `--provider claude` après avoir utilisé claude et gemini), EpiFlow supprime au prochain export les fichiers `epiflow-*` générés de `.gemini/` (skills et agents). En revanche la section de `GEMINI.md` reste en place : **supprimez-la à la main**, c'est-à-dire la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` dans son fichier de contexte.
+Si vous retirez un fournisseur (par exemple vous relancez avec `--provider claude` après avoir utilisé claude et gemini), EpiFlow supprime au prochain export les fichiers `epiflow-*` générés de `.agents/` (skills et agents d'Antigravity). En revanche la section de `AGENTS.md` reste en place : **supprimez-la à la main**, c'est-à-dire la section entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->` dans son fichier de contexte.
 
 ## Ce qui apparaît dans votre projet
 
 - `epiflow.yml` : vos réglages (niveau, guidage, autonomie, tickets, fournisseurs, include, exclude).
 - Pour Claude Code : `.claude/skills/epiflow-*/SKILL.md`, `.claude/agents/epiflow-*.md` et `CLAUDE.md`.
-- Pour Gemini CLI : `.gemini/skills/epiflow-*/SKILL.md`, `.gemini/agents/epiflow-*.md` et `GEMINI.md`.
+- Pour Antigravity (`agy`, fournisseur `gemini`) : `.agents/skills/epiflow-*/SKILL.md`, `.agents/agents/epiflow-*.md` et `AGENTS.md`.
 - Pour Codex : `.agents/skills/epiflow-*/SKILL.md`, `.codex/agents/epiflow-*.toml` et `AGENTS.md`.
 
 Le script termine par un petit rapport : fichiers écrits, inchangés, supprimés, et d'éventuels avertissements. Relancer deux fois la même commande n'écrit rien la seconde fois.
@@ -104,7 +108,7 @@ Le script termine par un petit rapport : fichiers écrits, inchangés, supprimé
 ## Garanties pour vos fichiers
 
 - **Jamais d'écrasement de vos fichiers.** EpiFlow n'écrit que des fichiers dont le nom commence par `epiflow-` et qui portent sa marque de génération. Si un fichier à vous porte déjà un tel nom, il est laissé intact et un avertissement s'affiche.
-- **Une section délimitée seulement** dans `CLAUDE.md`, `GEMINI.md` et `AGENTS.md`, entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->`. Le reste du fichier vous appartient. Si ces marqueurs sont abîmés, l'export s'arrête sans rien écrire : corrigez à la main puis relancez.
+- **Une section délimitée seulement** dans `CLAUDE.md` et `AGENTS.md`, entre `<!-- epiflow:start -->` et `<!-- epiflow:end -->`. Le reste du fichier vous appartient. Si ces marqueurs sont abîmés, l'export s'arrête sans rien écrire : corrigez à la main puis relancez.
 - **Liens symboliques jamais suivis** et rien n'est écrit en dehors de votre projet.
 - **Le clone d'EpiFlow est refusé** comme dossier de projet, pour ne pas mélanger l'outil et votre travail.
 - **Tout est vérifié avant d'écrire** : une erreur annule l'export entier.

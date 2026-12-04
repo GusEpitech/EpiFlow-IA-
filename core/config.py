@@ -20,7 +20,7 @@ HEADER = (
     "# guidage : explique | guide | fait\n"
     "# autonomie : suggère | valide | autonome\n"
     "# ticket_source : jira | github | trello | aucune\n"
-    "# providers : claude | gemini | codex (une ou plusieurs)\n"
+    "# providers : claude | gemini (Antigravity agy) | codex (une ou plusieurs)\n"
     "# include / exclude : noms d'éléments du catalogue à ajouter ou à retirer\n"
 )
 

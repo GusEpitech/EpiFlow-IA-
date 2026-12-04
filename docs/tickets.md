@@ -27,7 +27,7 @@ python3 epiflow.py --project ~/mon-projet --niveau avancé --provider claude --t
 
 ## Jira et Trello
 
-1. Activez le **serveur MCP officiel** de Jira ou de Trello dans votre outil IA (Claude Code, Gemini CLI ou Codex), en suivant la documentation de l'éditeur et de votre outil.
+1. Activez le **serveur MCP officiel** de Jira ou de Trello dans votre outil IA (Claude Code, Antigravity (`agy`) ou Codex), en suivant la documentation de l'éditeur et de votre outil.
 2. Choisissez `--tickets jira` ou `--tickets trello`.
 
 EpiFlow n'écrit **aucune configuration MCP** et ne connaît pas vos identifiants : cette étape est à faire vous-même.
