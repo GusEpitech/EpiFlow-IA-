@@ -17,7 +17,7 @@ Vous pouvez en choisir un seul ou plusieurs. Détails dans [docs/providers.md](d
 ## Démarrage rapide
 
 ```bash
-git clone <adresse-de-ce-depot> EpiFlow-IA-
+git clone https://github.com/GusEpitech/EpiFlow-IA-.git EpiFlow-IA-
 cd EpiFlow-IA-
 python3 epiflow.py --project /chemin/vers/mon-projet
 # répondez aux questions : niveau, fournisseur(s), source de tickets
