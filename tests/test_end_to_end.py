@@ -111,8 +111,8 @@ class EndToEnd(unittest.TestCase):
                 end = text.index("<!-- epiflow:end -->") + len("<!-- epiflow:end -->")
                 self.assertTrue(text.startswith(original), text)
                 # tout ce qui est hors marqueurs : l'original, plus au plus des fins de ligne de separation
-                self.assertEqual(text[:start].rstrip("\n"), original.rstrip("\n"))
-                self.assertEqual(text[end:], "\n")
+                self.assertEqual(text[:start].rstrip("\r\n"), original.rstrip("\r\n"))
+                self.assertEqual(text[end:], "\r\n" if "\r\n" in original else "\n")
                 self.assertIn("epiflow-compagnon", text[start:end])
                 # un second passage ne change plus rien
                 before = text

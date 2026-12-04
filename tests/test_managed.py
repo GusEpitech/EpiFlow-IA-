@@ -11,6 +11,41 @@ def outside(text):
     return text[:s], text[e:]
 
 
+class MarkerDetectionTest(unittest.TestCase):
+    def test_inline_mention_is_preserved(self):
+        user = "Ne touchez pas a `%s` ni a %s dans ce fichier.\n" % (START, END)
+        out = upsert_section(user, "Body\n")
+        self.assertTrue(out.startswith(user))
+        self.assertEqual(out.count("\n%s\n" % START), 1)
+        again = upsert_section(out, "Body2\n")
+        self.assertTrue(again.startswith(user))
+        self.assertIn("Body2", again)
+        self.assertNotIn("Body\n", again)
+
+    def test_marker_in_fence_is_ignored(self):
+        for fence in ("```", "~~~"):
+            user = "Exemple :\n%s\n%s\nx\n%s\n%s\napres\n" % (fence, START, END, fence)
+            out = upsert_section(user, "Body\n")
+            self.assertTrue(out.startswith(user), out)
+            self.assertEqual(upsert_section(out, "B2\n").count("B2"), 1)
+
+    def test_marker_line_with_surrounding_whitespace(self):
+        text = "a\n  %s  \nold\n%s \nz\n" % (START, END)
+        out = upsert_section(text, "new\n")
+        self.assertIn("new", out)
+        self.assertNotIn("old", out)
+        self.assertTrue(out.endswith("\nz\n"))
+
+    def test_crlf_file_gets_crlf_section(self):
+        user = "# Titre\r\nnotes\r\n"
+        out = upsert_section(user, "l1\nl2\n")
+        self.assertTrue(out.startswith(user))
+        self.assertNotIn("\n", out.replace("\r\n", ""))
+        again = upsert_section(out, "l3\n")
+        self.assertNotIn("\n", again.replace("\r\n", ""))
+        self.assertIn("l3", again)
+
+
 class UpsertSectionTest(unittest.TestCase):
     def test_markers_values(self):
         self.assertEqual(START, "<!-- epiflow:start -->")

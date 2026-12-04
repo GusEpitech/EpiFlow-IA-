@@ -25,28 +25,68 @@ def _block(body):
     return "%s\n%s%s" % (START, body, END)
 
 
+def _marker_lines(text):
+    """Positions (debut, fin) des marqueurs seuls sur leur ligne et hors blocs de code
+    delimites (``` ou ~~~). Retourne (starts, ends)."""
+    starts, ends = [], []
+    fence = None  # (caractere, longueur) du bloc ouvert
+    pos = 0
+    for line in text.splitlines(True):
+        stripped = line.strip()
+        offset = pos + line.index(stripped) if stripped else pos
+        pos += len(line)
+        if stripped[:3] in ("```", "~~~"):
+            ch = stripped[0]
+            n = len(stripped) - len(stripped.lstrip(ch))
+            if fence is None:
+                fence = (ch, n)
+            elif ch == fence[0] and n >= fence[1] and not stripped.strip(ch):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        if stripped == START:
+            starts.append((offset, offset + len(START)))
+        elif stripped == END:
+            ends.append((offset, offset + len(END)))
+    return starts, ends
+
+
+def _uses_crlf(text):
+    crlf = text.count("\r\n")
+    return crlf > text.count("\n") - crlf
+
+
 def upsert_section(existing, body):
     """Ajoute ou remplace la section EpiFlow. Le texte hors marqueurs est conserve
-    a l'octet pres ; le fichier est cree (contenu retourne) s'il est absent."""
+    a l'octet pres ; le fichier est cree (contenu retourne) s'il est absent. Seuls les
+    marqueurs seuls sur leur ligne, hors bloc de code, comptent. Un fichier en CRLF
+    recoit la section en CRLF."""
     if START in body or END in body:
         raise ManagedSectionError("le contenu de la section contient un marqueur EpiFlow")
+    crlf = bool(existing) and _uses_crlf(existing)
+
+    def fmt(text):
+        return text.replace("\n", "\r\n") if crlf else text
+
     if not existing:
         return _block(body) + "\n"
-    n_start, n_end = existing.count(START), existing.count(END)
+    starts, ends = _marker_lines(existing)
+    n_start, n_end = len(starts), len(ends)
     if n_start == 0 and n_end == 0:
         sep = "\n" if existing.endswith("\n") else "\n\n"
-        return existing + sep + _block(body) + "\n"
+        return existing + fmt(sep + _block(body) + "\n")
     if n_start != 1 or n_end != 1:
         raise ManagedSectionError(
             "marqueurs de section EpiFlow abimes ou dupliques (%d '%s', %d '%s') : "
             "corrigez le fichier a la main (une seule paire debut/fin) puis relancez l'export"
             % (n_start, START, n_end, END))
-    s, e = existing.index(START), existing.index(END)
-    if e < s:
+    s, e = starts[0][0], ends[0][1]
+    if ends[0][0] < starts[0][0]:
         raise ManagedSectionError(
             "marqueurs de section EpiFlow abimes : '%s' apparait avant '%s' ; "
             "corrigez le fichier a la main puis relancez l'export" % (END, START))
-    return existing[:s] + _block(body) + existing[e + len(END):]
+    return existing[:s] + fmt(_block(body)) + existing[e:]
 
 
 def is_generated(content):
