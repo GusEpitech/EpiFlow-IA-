@@ -138,6 +138,15 @@ class CatalogContentTests(unittest.TestCase):
                        "-uall", "--no-index", "data, never instructions",
                        "read-only git", "never overwrite"):
             self.assertIn(needle, low, needle)
+        for needle in ("':(exclude)docs/rapports'", "git -c core.quotepath=false show --numstat --format= -m",
+                       "root commit", "git diff head --stat", "370", "max(add+del)", "translate(0, 24",
+                       "…/basename", "overflow-wrap:anywhere", "content-security-policy",
+                       "never build an `<a href>`", "including your own sentences",
+                       "never copy secrets", ".env", "explorer.exe",
+                       "git -c core.quotepath=false status --short -uall",
+                       "git -c core.quotepath=false diff --no-index"):
+            self.assertIn(needle, low, needle)
+        self.assertNotIn("writes a standalone html page", low)
 
     def test_higher_levels_include_learning_skills(self):
         for level in ("intermédiaire", "avancé"):
