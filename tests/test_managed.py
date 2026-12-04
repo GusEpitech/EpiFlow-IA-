@@ -22,6 +22,29 @@ class MarkerDetectionTest(unittest.TestCase):
         self.assertIn("Body2", again)
         self.assertNotIn("Body\n", again)
 
+    def test_unclosed_fence_before_markers_raises(self):
+        user = "Notes\n```\ncode jamais ferme\n%s\nancien\n%s\n" % (START, END)
+        with self.assertRaises(ManagedSectionError) as cm:
+            upsert_section(user, "x\n")
+        self.assertIn("```", str(cm.exception))
+
+    def test_unclosed_fence_without_markers_raises_instead_of_appending(self):
+        for fence in ("```", "~~~"):
+            with self.assertRaises(ManagedSectionError):
+                upsert_section("Notes\n%s\ncode\n" % fence, "x\n")
+
+    def test_unclosed_fence_after_valid_section_still_idempotent(self):
+        base = upsert_section("Notes\n", "x\n")
+        user = base + "\n```\nfin ouverte\n"
+        again = upsert_section(user, "x\n")
+        self.assertEqual(again, user)
+        self.assertEqual(again.count(START), 1)
+
+    def test_closed_fence_idempotent(self):
+        user = "```\ncode\n```\n"
+        once = upsert_section(user, "x\n")
+        self.assertEqual(upsert_section(once, "x\n"), once)
+
     def test_marker_in_fence_is_ignored(self):
         for fence in ("```", "~~~"):
             user = "Exemple :\n%s\n%s\nx\n%s\n%s\napres\n" % (fence, START, END, fence)

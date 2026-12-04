@@ -27,9 +27,11 @@ def _block(body):
 
 def _marker_lines(text):
     """Positions (debut, fin) des marqueurs seuls sur leur ligne et hors blocs de code
-    delimites (``` ou ~~~). Retourne (starts, ends)."""
+    delimites (``` ou ~~~). Retourne (starts, ends, ouvert) ou `ouvert` est la position
+    du bloc de code encore ouvert en fin de fichier (None si tous sont fermes)."""
     starts, ends = [], []
     fence = None  # (caractere, longueur) du bloc ouvert
+    fence_pos = None
     pos = 0
     for line in text.splitlines(True):
         stripped = line.strip()
@@ -40,6 +42,7 @@ def _marker_lines(text):
             n = len(stripped) - len(stripped.lstrip(ch))
             if fence is None:
                 fence = (ch, n)
+                fence_pos = offset
             elif ch == fence[0] and n >= fence[1] and not stripped.strip(ch):
                 fence = None
             continue
@@ -49,7 +52,7 @@ def _marker_lines(text):
             starts.append((offset, offset + len(START)))
         elif stripped == END:
             ends.append((offset, offset + len(END)))
-    return starts, ends
+    return starts, ends, (fence_pos if fence is not None else None)
 
 
 def _uses_crlf(text):
@@ -71,7 +74,13 @@ def upsert_section(existing, body):
 
     if not existing:
         return _block(body) + "\n"
-    starts, ends = _marker_lines(existing)
+    starts, ends, open_fence = _marker_lines(existing)
+    if open_fence is not None and (not starts and not ends or
+                                   START in existing[open_fence:] or END in existing[open_fence:]):
+        # ajouter ou chercher les marqueurs dans un bloc de code ouvert casserait le fichier
+        raise ManagedSectionError(
+            "un bloc de code (```) ouvert n'est jamais refermé dans ce fichier : "
+            "fermez-le avec ``` puis relancez l'export")
     n_start, n_end = len(starts), len(ends)
     if n_start == 0 and n_end == 0:
         sep = "\n" if existing.endswith("\n") else "\n\n"
