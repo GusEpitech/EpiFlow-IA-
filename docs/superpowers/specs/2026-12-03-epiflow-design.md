@@ -64,6 +64,8 @@ docs/
 | Gemini CLI | `.gemini/skills/<nom>/SKILL.md` | `.gemini/agents/*.md` | `GEMINI.md` |
 | Codex | chemin à confirmer (`.agents/skills/` suggéré par la doc) | `.codex/agents/*.toml` | `AGENTS.md` |
 
+> Note du 2026-12-04 : Gemini CLI est remplacé par Antigravity CLI (skills `.agents/skills`, agents `.agents/agents`, contexte `AGENTS.md`/`GEMINI.md`). Le chemin des skills Codex `.agents/skills` est confirmé.
+
 **Paliers de modèle.** Le catalogue parle de paliers (`rapide`, `équilibré`, `puissant`), jamais de noms de modèles. Chaque adaptateur contient la table palier → modèle réel du provider, modifiable en un seul endroit.
 
 ## 6. Onboarding et configuration

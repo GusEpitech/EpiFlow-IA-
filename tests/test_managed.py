@@ -33,6 +33,31 @@ class MarkerDetectionTest(unittest.TestCase):
             with self.assertRaises(ManagedSectionError):
                 upsert_section("Notes\n%s\ncode\n" % fence, "x\n")
 
+    def test_inline_backticks_are_not_a_fence(self):
+        out = upsert_section("```inline```\n", "x\n")
+        self.assertIn(START, out)
+
+    def test_indented_code_is_not_a_fence(self):
+        out = upsert_section("    ```\n code\n", "x\n")
+        self.assertIn(START, out)
+
+    def test_fence_with_three_space_indent_is_a_fence(self):
+        with self.assertRaises(ManagedSectionError):
+            upsert_section("   ```\ncode\n", "x\n")
+
+    def test_tilde_fence_may_have_backticks_in_info(self):
+        with self.assertRaises(ManagedSectionError):
+            upsert_section("~~~ a`b\ncode\n", "x\n")
+
+    def test_longer_closer_closes_fence(self):
+        user = "```\n%s\n%s\n`````\napres\n" % (START, END)
+        out = upsert_section(user, "Body\n")
+        self.assertTrue(out.startswith(user))
+
+    def test_shorter_closer_does_not_close(self):
+        with self.assertRaises(ManagedSectionError):
+            upsert_section("````\ncode\n```\n", "x\n")
+
     def test_unclosed_fence_after_valid_section_still_idempotent(self):
         base = upsert_section("Notes\n", "x\n")
         user = base + "\n```\nfin ouverte\n"

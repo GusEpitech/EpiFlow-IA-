@@ -279,6 +279,7 @@ class SharedPathTest(ExportTestCase):
         self.assertIn(self.SKILL, msg)
         self.assertIn("codex", msg)
         self.assertIn("gemini", msg)
+        self.assertIn("bug", msg)
         self.assertEqual(tree_hash(self.project), before)
         self.assertEqual(files_of(self.project), [])
 

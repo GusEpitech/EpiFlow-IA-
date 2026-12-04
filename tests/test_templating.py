@@ -113,7 +113,7 @@ class ImplementerAgentsTest(unittest.TestCase):
         self.assertIn("multi-file", lines[1])
         self.assertIn("risky", lines[2])
 
-    def test_merged_tiers_list_only_existing_agents(self):
+    def test_partial_installed_list_names_only_those_agents(self):
         out = self.r("{{implementer_agents}}", ["puissant", "équilibré"])
         self.assertNotIn("implementeur-rapide", out)
         self.assertIn("epiflow-implementeur-equilibre", out)

@@ -66,6 +66,21 @@ class GeminiAdapterTest(unittest.TestCase):
         self.assertNotIn("temperature", out.content)
         self.assertIn("tools:", out.content)
 
+    def test_model_override_outside_aliases_warns_and_is_ignored(self):
+        it = Item("agent", "x", "d", "débutant", "puissant", False,
+                  {"gemini": {"model": "gemini-9-ultra"}}, "body", Path("x.md"))
+        (out,) = self.adapter.convert(it, "body")
+        self.assertNotIn("gemini-9-ultra", out.content)
+        self.assertIn("model: pro", out.content)
+        self.assertTrue(any("gemini-9-ultra" in w for w in self.adapter.warnings))
+
+    def test_model_override_with_valid_alias_is_kept(self):
+        it = Item("agent", "x", "d", "débutant", "puissant", False,
+                  {"gemini": {"model": "flash"}}, "body", Path("x.md"))
+        (out,) = self.adapter.convert(it, "body")
+        self.assertIn("model: flash", out.content)
+        self.assertEqual(self.adapter.warnings, [])
+
     def test_skill_only_accepts_name_and_description(self):
         it = Item("skill", "x", "d", "débutant", None, False,
                   {"gemini": {"temperature": 0.2}}, "body", Path("x.md"))

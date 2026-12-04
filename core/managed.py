@@ -4,6 +4,8 @@
 Neutre vis-a-vis des fournisseurs : ne manipule que du texte.
 """
 
+import re
+
 from adapters.base import GENERATED_MARK
 
 START = "<!-- epiflow:start -->"
@@ -25,6 +27,11 @@ def _block(body):
     return "%s\n%s%s" % (START, body, END)
 
 
+# CommonMark : au plus 3 espaces d'indentation, puis 3+ ` ou 3+ ~ (la ligne d'ouverture
+# d'un bloc ` ne contient pas d'autre `). 4+ espaces : code indente, jamais un bloc.
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+
 def _marker_lines(text):
     """Positions (debut, fin) des marqueurs seuls sur leur ligne et hors blocs de code
     delimites (``` ou ~~~). Retourne (starts, ends, ouvert) ou `ouvert` est la position
@@ -37,15 +44,16 @@ def _marker_lines(text):
         stripped = line.strip()
         offset = pos + line.index(stripped) if stripped else pos
         pos += len(line)
-        if stripped[:3] in ("```", "~~~"):
-            ch = stripped[0]
-            n = len(stripped) - len(stripped.lstrip(ch))
+        m = _FENCE.match(line.rstrip("\r\n"))
+        if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+            ch, n = m.group(1)[0], len(m.group(1))
             if fence is None:
                 fence = (ch, n)
                 fence_pos = offset
-            elif ch == fence[0] and n >= fence[1] and not stripped.strip(ch):
+                continue
+            if ch == fence[0] and n >= fence[1] and not m.group(2).strip():
                 fence = None
-            continue
+                continue
         if fence is not None:
             continue
         if stripped == START:

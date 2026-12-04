@@ -35,6 +35,10 @@ class Adapter:
     def warn(self, msg):
         self.warnings.append(msg)
 
+    def override_error(self, key, value):
+        """Message si l'override (champ, valeur) du fournisseur est invalide, sinon None."""
+        return None
+
     def convert(self, item, rendered_body):
         """Convertit un element deja rendu en fichiers. Ne rend pas le template."""
         raise NotImplementedError
@@ -91,7 +95,11 @@ def build_fields(adapter, item):
         if key in adapter.managed_fields:
             adapter.warn("%s : champ '%s' géré par EpiFlow, override ignoré" % (item.source, key))
         elif key in allowed:
-            fields[key] = value
+            problem = adapter.override_error(key, value)
+            if problem:
+                adapter.warn("%s : %s, ignoré" % (item.source, problem))
+            else:
+                fields[key] = value
         else:
             adapter.warn("%s : champ '%s' non supporté par %s, ignoré"
                          % (item.source, key, adapter.display_name))

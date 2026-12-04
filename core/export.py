@@ -164,9 +164,10 @@ def _collect_outputs(adapters, items, catalog, config, report):
                 other, prev = seen[rel]
                 if prev.content != out.content or prev.managed_section != out.managed_section:
                     raise ExportError(
-                        "export annulé, aucun fichier modifié : les fournisseurs '%s' et '%s' veulent "
-                        "écrire %s avec un contenu différent (chemin partagé). Choisissez un seul des "
-                        "deux fournisseurs pour ce projet." % (other.name, adapter.name, rel))
+                        "export annulé, aucun fichier modifié : les fournisseurs '%s' et '%s' génèrent "
+                        "un contenu différent pour %s (chemin partagé). C'est un bug d'EpiFlow, "
+                        "pas votre choix : signalez-le, et en attendant ne gardez qu'un seul des "
+                        "deux fournisseurs." % (other.name, adapter.name, rel))
                 continue
             seen[rel] = (adapter, out)
             outputs.append((adapter, rel, out))

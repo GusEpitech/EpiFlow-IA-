@@ -25,6 +25,8 @@ SKILL_FIELDS = {"name", "description"}
 # Agents : champs documentes du frontmatter (corps = prompt systeme).
 AGENT_FIELDS = {"name", "description", "tools", "model"}
 
+MODEL_ALIASES = {"inherit", "flash", "pro"}
+
 SKILLS_DIR = ".agents/skills"
 AGENTS_DIR = ".agents/agents"
 
@@ -39,6 +41,12 @@ class GeminiAdapter(Adapter):
     supports_subagents = True
     native_fields = AGENT_FIELDS
     skill_fields = SKILL_FIELDS
+
+    def override_error(self, key, value):
+        if key == "model" and value not in MODEL_ALIASES:
+            return "modèle '%s' invalide pour %s (valeurs : %s)" % (
+                value, self.display_name, ", ".join(sorted(MODEL_ALIASES)))
+        return None
 
     def convert(self, item, rendered_body):
         name, content = markdown_document(self, item, rendered_body)
