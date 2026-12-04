@@ -14,12 +14,16 @@ CODEX_SKILLS_DIR = ".agents/skills"
 # Confirme le 2026-12-03 d'apres https://developers.openai.com/codex/models (redirige vers
 # https://learn.chatgpt.com/docs/models) et l'exemple de https://developers.openai.com/codex/subagents.
 # Deux paliers peuvent partager un modele (fusionnes par effective_tiers()).
-# TODO(verify) : les identifiants gpt-6* ne sont pas recoupes par le depot openai/codex
-# (dont les exemples citent gpt-5.x) ; voir docs/provider-verification.md.
+# gpt-6-luna (agents rapides, cibles) et gpt-6.2-sol (agents equilibres du quotidien) sont
+# confirmes par la documentation officielle. model_reasoning_effort (low, medium, high, xhigh,
+# max, ultra) n'est pas emis par defaut.
+# TODO(verify) : l'identifiant gpt-6.2-astra (nom affiche "GPT-6.2 Astra", travaux exigeants)
+# ne vient que d'une page resumee, pas de la page officielle des modeles ; voir
+# docs/provider-verification.md.
 TIER_MODELS = {
-    "rapide": "gpt-6-luna",  # modele le plus efficace, taches ciblees
-    "équilibré": "gpt-6.2-sol",  # defaut du quotidien
-    "puissant": "gpt-6.2-astra",  # le plus capable
+    "rapide": "gpt-6-luna",  # agents rapides, cibles
+    "équilibré": "gpt-6.2-sol",  # agents equilibres du quotidien
+    "puissant": "gpt-6.2-astra",  # travaux exigeants
 }
 
 # Agents : fichiers TOML .codex/agents/*.toml (name, description, developer_instructions
