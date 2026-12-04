@@ -28,7 +28,7 @@ Un petit script Python les copie dans **votre** projet, au format attendu par vo
 
 ```mermaid
 flowchart LR
-    C["📚 Catalogue<br/>(format neutre)"] --> E["🐍 epiflow.py<br/>niveau · fournisseur · tickets"]
+    C["📚 Catalogue<br/>(format neutre)"] --> E["🐍 Script Python<br/>niveau · fournisseur · tickets"]
     E --> A["Claude Code<br/>.claude/ + CLAUDE.md"]
     E --> B["Antigravity (agy)<br/>.agents/ + AGENTS.md"]
     E --> D["Codex<br/>.agents/ + .codex/ + AGENTS.md"]
